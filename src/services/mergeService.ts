@@ -2,14 +2,23 @@ import type {
   AppDatabase,
   ColisaoEtiquetaPreview,
   ConflitoIdPreview,
+  Congregacao,
+  ContagemAssistencia,
   ConversaMensagem,
+  DepartamentoSetor,
   DocumentoReferencia,
+  EstacionamentoOcorrencia,
+  EstacionamentoStatusOperacional,
   EstrategiaColisaoEtiqueta,
   EstrategiaConflitoId,
   Evento,
   GuiaAudioVideo,
+  IndicadorEscalaSlot,
   Item,
   LembreteAgenda,
+  LimpezaEstoqueItem,
+  LimpezaFichaExecucao,
+  LimpezaRondaSanitario,
   MergePreview,
   ParticipacaoPrograma,
   ProgramaParte,
@@ -18,6 +27,12 @@ import type {
   SentinelaEstudo,
   SyncBundle,
   SyncLogEntry,
+  TransporteCarona,
+  TransporteEquipamentoCO30,
+  TransporteOnibus,
+  TransportePassageiro,
+  TransporteQualidadeRelatorio,
+  VistoriaFinalRegistro,
   Voluntario,
 } from '../types/domain';
 import { createTrackingEvent, formatEtiquetaCodigo, generateId } from './trackingService';
@@ -41,6 +56,8 @@ export function buildSyncBundle(db: AppDatabase, scope: 'all' | 'single_event', 
     relatorios: filterByEvent(db.relatorios),
     tiposPersonalizados: db.tiposPersonalizados,
     voluntarios: filterByEvent(db.voluntarios),
+    congregacoes: filterByEvent(db.congregacoes),
+    departamentosSetores: filterByEvent(db.departamentosSetores),
     conversas: filterByEvent(db.conversas),
     programaPartes: filterByEvent(db.programaPartes),
     participacoes: filterByEvent(db.participacoes),
@@ -49,6 +66,19 @@ export function buildSyncBundle(db: AppDatabase, scope: 'all' | 'single_event', 
     referencias: filterByEvent(db.referencias),
     sentinelaEstudos: filterByEvent(db.sentinelaEstudos),
     sentinelaComentarios: filterByEvent(db.sentinelaComentarios),
+    indicadoresEscala: filterByEvent(db.indicadoresEscala),
+    contagensAssistencia: filterByEvent(db.contagensAssistencia),
+    estacionamentoOcorrencias: filterByEvent(db.estacionamentoOcorrencias),
+    estacionamentoStatus: filterByEvent(db.estacionamentoStatus),
+    limpezaFichas: filterByEvent(db.limpezaFichas),
+    limpezaRondas: filterByEvent(db.limpezaRondas),
+    limpezaEstoque: filterByEvent(db.limpezaEstoque),
+    vistoriasFinais: filterByEvent(db.vistoriasFinais),
+    transporteOnibus: filterByEvent(db.transporteOnibus),
+    transportePassageiros: filterByEvent(db.transportePassageiros),
+    transporteCaronas: filterByEvent(db.transporteCaronas),
+    transporteQualidade: filterByEvent(db.transporteQualidade),
+    transporteEquipamentos: filterByEvent(db.transporteEquipamentos),
   };
 }
 
@@ -218,7 +248,7 @@ export function previewMerge(localDb: AppDatabase, bundle: SyncBundle): MergePre
     .map((r) => ({ ...r, eventoId: eventIdMap.get(r.eventoId) ?? r.eventoId }))
     .filter((r) => !localRelatorioEvtIds.has(r.eventoId));
 
-  // Preview dos novos módulos (Presidência + Sentinela + Equipe)
+  // Preview dos novos módulos (Presidência + Sentinela + Indicadores + Limpeza + Transporte + Equipe)
   const volPrev = mergeByIdNewestWins(localDb.voluntarios, bundle.voluntarios, eventIdMap, 'mais_recente');
   const prgPrev = mergeByIdNewestWins(localDb.programaPartes, bundle.programaPartes, eventIdMap, 'mais_recente');
   const prtPrev = mergeByIdNewestWins(localDb.participacoes, bundle.participacoes, eventIdMap, 'mais_recente');
@@ -227,6 +257,17 @@ export function previewMerge(localDb: AppDatabase, bundle: SyncBundle): MergePre
   const estPrev = mergeByIdNewestWins(localDb.sentinelaEstudos, bundle.sentinelaEstudos, eventIdMap, 'mais_recente');
   const comPrev = mergeByIdNewestWins(localDb.sentinelaComentarios, bundle.sentinelaComentarios, eventIdMap, 'mais_recente');
   const msgPrev = mergeAppendOnlyById(localDb.conversas, bundle.conversas, eventIdMap);
+  const cngPrev = mergeByIdNewestWins(localDb.congregacoes, bundle.congregacoes, eventIdMap, 'mais_recente');
+  const setPrev = mergeByIdNewestWins(localDb.departamentosSetores, bundle.departamentosSetores, eventIdMap, 'mais_recente');
+  const indPrev = mergeByIdNewestWins(localDb.indicadoresEscala, bundle.indicadoresEscala, eventIdMap, 'mais_recente');
+  const cntPrev = mergeByIdNewestWins(localDb.contagensAssistencia, bundle.contagensAssistencia, eventIdMap, 'mais_recente');
+  const ocoPrev = mergeByIdNewestWins(localDb.estacionamentoOcorrencias, bundle.estacionamentoOcorrencias, eventIdMap, 'mais_recente');
+  const lmpPrev = mergeByIdNewestWins(localDb.limpezaFichas, bundle.limpezaFichas, eventIdMap, 'mais_recente');
+  const rndPrev = mergeByIdNewestWins(localDb.limpezaRondas, bundle.limpezaRondas, eventIdMap, 'mais_recente');
+  const busPrev = mergeByIdNewestWins(localDb.transporteOnibus, bundle.transporteOnibus, eventIdMap, 'mais_recente');
+  const pasPrev = mergeByIdNewestWins(localDb.transportePassageiros, bundle.transportePassageiros, eventIdMap, 'mais_recente');
+  const qldPrev = mergeByIdNewestWins(localDb.transporteQualidade, bundle.transporteQualidade, eventIdMap, 'mais_recente');
+  const eqpPrev = mergeByIdNewestWins(localDb.transporteEquipamentos, bundle.transporteEquipamentos, eventIdMap, 'mais_recente');
 
   return {
     sourceDeviceName: bundle.sourceDeviceName,
@@ -249,6 +290,17 @@ export function previewMerge(localDb: AppDatabase, bundle: SyncBundle): MergePre
     novosComentariosSentinela: comPrev.added,
     comentariosAtualizados: comPrev.updated,
     novasConversas: msgPrev.added,
+    novasCongregacoes: cngPrev.added,
+    novosSetoresDepto: setPrev.added,
+    novosSlotsIndicadores: indPrev.added,
+    novasContagens: cntPrev.added,
+    novasOcorrenciasEstacionamento: ocoPrev.added,
+    novasFichasLimpeza: lmpPrev.added,
+    novasRondasLimpeza: rndPrev.added,
+    novosOnibus: busPrev.added,
+    novosPassageiros: pasPrev.added,
+    novosRelatoriosQualidade: qldPrev.added,
+    novosEquipamentosCO30: eqpPrev.added,
   };
 }
 
@@ -411,8 +463,10 @@ export function executeMerge(
     new Set([...localDb.tiposPersonalizados, ...(bundle.tiposPersonalizados ?? [])]),
   ).sort();
 
-  // Mesclagem dos Apps Embutidos (Presidência + Sentinela + Equipe)
+  // Mesclagem dos Apps Embutidos (Presidência + Sentinela + Indicadores + Limpeza + Transporte + Equipe)
   const volM = mergeByIdNewestWins<Voluntario>(localDb.voluntarios, bundle.voluntarios, eventIdMap, options.estrategiaConflitoId);
+  const cngM = mergeByIdNewestWins<Congregacao>(localDb.congregacoes, bundle.congregacoes, eventIdMap, options.estrategiaConflitoId);
+  const setM = mergeByIdNewestWins<DepartamentoSetor>(localDb.departamentosSetores, bundle.departamentosSetores, eventIdMap, options.estrategiaConflitoId);
   const prgM = mergeByIdNewestWins<ProgramaParte>(localDb.programaPartes, bundle.programaPartes, eventIdMap, options.estrategiaConflitoId);
   const prtM = mergeByIdNewestWins<ParticipacaoPrograma>(localDb.participacoes, bundle.participacoes, eventIdMap, options.estrategiaConflitoId);
   const avM = mergeByIdNewestWins<GuiaAudioVideo>(localDb.guiaAV, bundle.guiaAV, eventIdMap, options.estrategiaConflitoId);
@@ -422,9 +476,45 @@ export function executeMerge(
   const comM = mergeByIdNewestWins<SentinelaComentario>(localDb.sentinelaComentarios, bundle.sentinelaComentarios, eventIdMap, options.estrategiaConflitoId);
   const msgM = mergeAppendOnlyById<ConversaMensagem>(localDb.conversas, bundle.conversas, eventIdMap);
 
+  const indM = mergeByIdNewestWins<IndicadorEscalaSlot>(localDb.indicadoresEscala, bundle.indicadoresEscala, eventIdMap, options.estrategiaConflitoId);
+  const cntM = mergeByIdNewestWins<ContagemAssistencia>(localDb.contagensAssistencia, bundle.contagensAssistencia, eventIdMap, options.estrategiaConflitoId);
+  const ocoM = mergeByIdNewestWins<EstacionamentoOcorrencia>(localDb.estacionamentoOcorrencias, bundle.estacionamentoOcorrencias, eventIdMap, options.estrategiaConflitoId);
+  const lmpM = mergeByIdNewestWins<LimpezaFichaExecucao>(localDb.limpezaFichas, bundle.limpezaFichas, eventIdMap, options.estrategiaConflitoId);
+  const rndM = mergeByIdNewestWins<LimpezaRondaSanitario>(localDb.limpezaRondas, bundle.limpezaRondas, eventIdMap, options.estrategiaConflitoId);
+  const etqM = mergeByIdNewestWins<LimpezaEstoqueItem>(localDb.limpezaEstoque, bundle.limpezaEstoque, eventIdMap, options.estrategiaConflitoId);
+  const vstM = mergeByIdNewestWins<VistoriaFinalRegistro>(localDb.vistoriasFinais, bundle.vistoriasFinais, eventIdMap, options.estrategiaConflitoId);
+  const busM = mergeByIdNewestWins<TransporteOnibus>(localDb.transporteOnibus, bundle.transporteOnibus, eventIdMap, options.estrategiaConflitoId);
+  const pasM = mergeByIdNewestWins<TransportePassageiro>(localDb.transportePassageiros, bundle.transportePassageiros, eventIdMap, options.estrategiaConflitoId);
+  const carM = mergeByIdNewestWins<TransporteCarona>(localDb.transporteCaronas, bundle.transporteCaronas, eventIdMap, options.estrategiaConflitoId);
+  const qldM = mergeByIdNewestWins<TransporteQualidadeRelatorio>(localDb.transporteQualidade, bundle.transporteQualidade, eventIdMap, options.estrategiaConflitoId);
+  const eqpM = mergeByIdNewestWins<TransporteEquipamentoCO30>(localDb.transporteEquipamentos, bundle.transporteEquipamentos, eventIdMap, options.estrategiaConflitoId);
+
+  // Merge EstacionamentoStatusOperacional (1 por eventoId)
+  const mergedEstStatus: EstacionamentoStatusOperacional[] = [...localDb.estacionamentoStatus];
+  for (const rawSt of bundle.estacionamentoStatus ?? []) {
+    const mappedEvt = eventIdMap.get(rawSt.eventoId) ?? rawSt.eventoId;
+    const st = { ...rawSt, eventoId: mappedEvt };
+    const idx = mergedEstStatus.findIndex((x) => x.eventoId === mappedEvt);
+    if (idx === -1) mergedEstStatus.push(st);
+    else if (
+      options.estrategiaConflitoId !== 'manter_local' &&
+      (options.estrategiaConflitoId === 'sobrescrever_importado' ||
+        new Date(st.updatedAt).getTime() > new Date(mergedEstStatus[idx].updatedAt).getTime())
+    ) {
+      mergedEstStatus[idx] = st;
+    }
+  }
+
   const extraResumoParts: string[] = [];
   if (prgM.added + prgM.updated > 0) extraResumoParts.push(`Programa: +${prgM.added}/${prgM.updated} atu.`);
   if (comM.added + comM.updated > 0) extraResumoParts.push(`Sentinela: +${comM.added}/${comM.updated} atu.`);
+  if (indM.added + cntM.added + ocoM.added > 0) {
+    extraResumoParts.push(`Indicadores: +${indM.added} turnos / +${cntM.added} contagens`);
+  }
+  if (lmpM.added + rndM.added > 0) extraResumoParts.push(`Limpeza: +${lmpM.added} fichas / +${rndM.added} rondas`);
+  if (busM.added + pasM.added + cngM.added > 0) {
+    extraResumoParts.push(`Transporte: +${cngM.added} cong / +${busM.added} ônibus / +${pasM.added} pass.`);
+  }
   if (volM.added > 0) extraResumoParts.push(`Equipe: +${volM.added}`);
   const extraSuffix = extraResumoParts.length > 0 ? ` • ${extraResumoParts.join(' | ')}` : '';
 
@@ -454,6 +544,8 @@ export function executeMerge(
       relatorios: [...localDb.relatorios, ...novosRelatorios],
       tiposPersonalizados,
       voluntarios: volM.merged,
+      congregacoes: cngM.merged,
+      departamentosSetores: setM.merged,
       programaPartes: prgM.merged,
       participacoes: prtM.merged,
       guiaAV: avM.merged,
@@ -462,6 +554,19 @@ export function executeMerge(
       sentinelaEstudos: estM.merged,
       sentinelaComentarios: comM.merged,
       conversas: msgM.merged.sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+      indicadoresEscala: indM.merged,
+      contagensAssistencia: cntM.merged,
+      estacionamentoOcorrencias: ocoM.merged,
+      estacionamentoStatus: mergedEstStatus,
+      limpezaFichas: lmpM.merged,
+      limpezaRondas: rndM.merged,
+      limpezaEstoque: etqM.merged,
+      vistoriasFinais: vstM.merged,
+      transporteOnibus: busM.merged,
+      transportePassageiros: pasM.merged,
+      transporteCaronas: carM.merged,
+      transporteQualidade: qldM.merged,
+      transporteEquipamentos: eqpM.merged,
       syncHistory: [log, ...localDb.syncHistory].slice(0, 50),
     },
     log,

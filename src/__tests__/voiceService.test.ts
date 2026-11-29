@@ -30,6 +30,18 @@ describe('voiceService — Comandos de Voz e Preenchimento de Formulários (pt-B
     expect(parseVoiceCommand('Abrir palco')).toEqual({ type: 'NAVIGATE', tab: 'sentinela_palco' });
     expect(parseVoiceCommand('Abrir imagens a exibir')).toEqual({ type: 'NAVIGATE', tab: 'sentinela_imagens' });
     expect(parseVoiceCommand('Abrir áudio completo')).toEqual({ type: 'NAVIGATE', tab: 'sentinela_audio' });
+    // Novos comandos dos Apps Embutidos v3 (Indicadores, Limpeza & Transporte SCT)
+    expect(parseVoiceCommand('Abrir indicadores')).toEqual({ type: 'NAVIGATE', tab: 'indicadores_mapa' });
+    expect(parseVoiceCommand('Abrir escala indicadores')).toEqual({ type: 'NAVIGATE', tab: 'indicadores_escala' });
+    expect(parseVoiceCommand('Abrir contagem assistência')).toEqual({ type: 'NAVIGATE', tab: 'indicadores_contagem' });
+    expect(parseVoiceCommand('Abrir estacionamento')).toEqual({ type: 'NAVIGATE', tab: 'indicadores_estacionamento' });
+    expect(parseVoiceCommand('Abrir limpeza')).toEqual({ type: 'NAVIGATE', tab: 'limpeza_fichas' });
+    expect(parseVoiceCommand('Abrir rondas banheiros')).toEqual({ type: 'NAVIGATE', tab: 'limpeza_rondas' });
+    expect(parseVoiceCommand('Abrir vistoria final')).toEqual({ type: 'NAVIGATE', tab: 'limpeza_vistoria' });
+    expect(parseVoiceCommand('Abrir transporte')).toEqual({ type: 'NAVIGATE', tab: 'transporte_congregacoes' });
+    expect(parseVoiceCommand('Abrir ônibus')).toEqual({ type: 'NAVIGATE', tab: 'transporte_onibus' });
+    expect(parseVoiceCommand('Abrir qualidade transporte')).toEqual({ type: 'NAVIGATE', tab: 'transporte_qualidade' });
+    expect(parseVoiceCommand('Abrir equipamentos transporte')).toEqual({ type: 'NAVIGATE', tab: 'transporte_equipamentos' });
     expect(parseVoiceCommand('Abrir equipe')).toEqual({ type: 'NAVIGATE', tab: 'equipe' });
   });
 

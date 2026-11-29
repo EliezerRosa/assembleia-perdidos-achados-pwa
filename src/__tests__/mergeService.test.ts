@@ -242,4 +242,76 @@ describe('mergeService — Sincronização e Mesclagem Multi-Dispositivo', () =>
     expect(merged.db.sentinelaEstudos).toHaveLength(1);
     expect(merged.db.sentinelaEstudos[0].eventoId).toBe('evt_local');
   });
+
+  it('mescla módulos v3 (Congregações, Indicadores, Limpeza e Transporte SCT) remapeando eventoId', () => {
+    const dbA = createEmptyDatabase();
+    dbA.eventos = [makeEvent('evt_local', 'ES-005.27.2', '2027-05-10')];
+    dbA.activeEventoId = 'evt_local';
+
+    const dbB = createEmptyDatabase();
+    dbB.eventos = [makeEvent('evt_remoto', 'ES-005.27.2', '2027-05-10')];
+    dbB.congregacoes = [
+      {
+        id: 'cng_1',
+        eventoId: 'evt_remoto',
+        nome: 'Congregação Sul Demo',
+        cidadeEstado: 'Serra - ES',
+        circuito: 'ES-005',
+        coordenadorTransporteNome: 'Coord Demo',
+        coordenadorTransporteTelefone: '',
+        ajudanteTransporteNome: '',
+        vagasReservadasOnibus: 20,
+        valorPassagemUnitario: 35,
+        comprovanteStatus: 'Enviado',
+        comprovanteReferencia: 'PIX-1',
+        reciboS24Emitido: true,
+        folhaS26Registrada: true,
+        setorLimpezaDesignado: 'Auditório',
+        observacoes: '',
+        createdAt: '2026-11-29T08:00:00.000Z',
+        updatedAt: '2026-11-29T08:00:00.000Z',
+      },
+    ];
+    dbB.transporteOnibus = [
+      {
+        id: 'bus_1',
+        eventoId: 'evt_remoto',
+        numeroOnibus: 'ÔNIBUS 1',
+        diaParte: 'Sábado',
+        empresa: 'Empresa Demo',
+        crfOuAntt: 'CRF-1',
+        crfValidade: '',
+        placas: 'AAA-1234',
+        motoristaNome: 'Mot',
+        motoristaTelefone: '',
+        capacidade: 46,
+        valorFretamento: 1500,
+        valorPassagemUnitario: 35,
+        horarioRetornoPrevisto: '17:00',
+        destinoLocal: 'SA',
+        trechosCongregacoes: [],
+        placaCongregacaoVisivel: true,
+        motoristaCondicoesOk: true,
+        vistoriaIdaOk: false,
+        vistoriaVoltaOk: false,
+        observacoes: '',
+        createdAt: '2026-11-29T08:00:00.000Z',
+        updatedAt: '2026-11-29T08:00:00.000Z',
+      },
+    ];
+
+    const bundle = buildSyncBundle(dbB, 'all');
+    const preview = previewMerge(dbA, bundle);
+    expect(preview.novasCongregacoes).toBe(1);
+    expect(preview.novosOnibus).toBe(1);
+
+    const merged = executeMerge(dbA, bundle, {
+      estrategiaColisaoEtiqueta: 'renumerar',
+      estrategiaConflitoId: 'mais_recente',
+    });
+    expect(merged.db.congregacoes).toHaveLength(1);
+    expect(merged.db.congregacoes[0].eventoId).toBe('evt_local');
+    expect(merged.db.transporteOnibus).toHaveLength(1);
+    expect(merged.db.transporteOnibus[0].eventoId).toBe('evt_local');
+  });
 });

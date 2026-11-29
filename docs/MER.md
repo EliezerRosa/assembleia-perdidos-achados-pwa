@@ -1,15 +1,18 @@
-# MER — Modelo Entidade-Relacionamento (Suíte Eventos — 3 Apps Embutidos)
+# MER — Modelo Entidade-Relacionamento (Suíte Eventos v3 — 6 Apps Embutidos)
 
-Este documento define o **Modelo Entidade-Relacionamento (MER)** unificado da **Suíte Eventos PWA (Schema v2)**, integrando os **3 Apps Embutidos** clonados e modernizados a partir do Glide `Eventos (New)` (`ANL4cdICJTsLdTONT7Hp`):
+Este documento define o **Modelo Entidade-Relacionamento (MER)** unificado da **Suíte Eventos PWA (Schema v3 — 29 Entidades)**, 100% retrocompatível com v1/v2, integrando os **6 Apps Embutidos**:
 
 1. **Perdidos e Achados & Guarda-Volumes** (`EVENTO`, `ITEM`, `RASTREIO_EVENTO`, `ITEM_PROCURADO`, `RELATORIO_FINAL`, `TIPO_ITEM_CATALOGO`)
 2. **Presidência do Congresso** (`PROGRAMA_PARTE`, `PARTICIPACAO_PROGRAMA`, `GUIA_AUDIO_VIDEO`, `LEMBRETE_AGENDA`, `DOCUMENTO_REFERENCIA`)
 3. **Resumo de A Sentinela** (`SENTINELA_ESTUDO`, `SENTINELA_COMENTARIO`)
-4. **Backbone Compartilhado** (`VOLUNTARIO`, `CONVERSA_MENSAGEM`, `CONFIG_DISPOSITIVO`, `SYNC_LOG`)
+4. **Departamento de Indicadores & Estacionamento (`CO-23`/`CO-24`/`CO-65`)** (`INDICADOR_ESCALA`, `CONTAGEM_ASSISTENCIA`, `ESTACIONAMENTO_OCORRENCIA`, `ESTACIONAMENTO_STATUS`)
+5. **Departamento de Limpeza (Manual SA Guarapari Março/26 + `S-330`)** (`LIMPEZA_FICHA`, `LIMPEZA_RONDA`, `LIMPEZA_ESTOQUE`, `VISTORIA_FINAL`)
+6. **Departamento de Transporte (`SCT` + Vínculo Congregações + `CO-43`)** (`TRANSPORTE_ONIBUS`, `TRANSPORTE_PASSAGEIRO`, `TRANSPORTE_CARONA`, `TRANSPORTE_QUALIDADE`, `TRANSPORTE_EQUIPAMENTO_CO30`)
+7. **Backbone Compartilhado** (`CONGREGACAO`, `DEPARTAMENTO_SETOR`, `VOLUNTARIO`, `CONVERSA_MENSAGEM`, `CONFIG_DISPOSITIVO`, `SYNC_LOG`)
 
 ---
 
-## 1. Diagrama Entidade-Relacionamento Completo (17 Entidades)
+## 1. Diagrama Entidade-Relacionamento Completo (29 Entidades — Schema v3)
 
 ```mermaid
 erDiagram
@@ -21,11 +24,31 @@ erDiagram
     TIPO_ITEM_CATALOGO ||--o{ ITEM : "classifica (1:N)"
 
     EVENTO ||--o{ VOLUNTARIO : "equipe (1:N)"
+    EVENTO ||--o{ CONGREGACAO : "congregacoes (1:N)"
+    EVENTO ||--o{ DEPARTAMENTO_SETOR : "setores_auto (1:N)"
     EVENTO ||--o{ PROGRAMA_PARTE : "grade (1:N)"
     EVENTO ||--o{ LEMBRETE_AGENDA : "agenda_avisos (1:N)"
     EVENTO ||--o{ DOCUMENTO_REFERENCIA : "documentos (1:N)"
     EVENTO ||--o{ SENTINELA_ESTUDO : "estudo (1:N)"
     EVENTO ||--o{ CONVERSA_MENSAGEM : "mural (1:N)"
+
+    EVENTO ||--o{ INDICADOR_ESCALA : "21_postos_x_6_turnos (1:N)"
+    EVENTO ||--o{ CONTAGEM_ASSISTENCIA : "cartao_CO24 (1:N)"
+    EVENTO ||--o{ ESTACIONAMENTO_OCORRENCIA : "ocorrencias_CO65 (1:N)"
+    EVENTO ||--o| ESTACIONAMENTO_STATUS : "operacao_patio (1:1)"
+
+    EVENTO ||--o{ LIMPEZA_FICHA : "9_fichas_guarapari (1:N)"
+    EVENTO ||--o{ LIMPEZA_RONDA : "rondas_sanitarios (1:N)"
+    EVENTO ||--o{ LIMPEZA_ESTOQUE : "estoque_trancado (1:N)"
+    EVENTO ||--o| VISTORIA_FINAL : "vistoria_18_itens (1:1)"
+
+    EVENTO ||--o{ TRANSPORTE_ONIBUS : "onibus_SCT (1:N)"
+    EVENTO ||--o{ TRANSPORTE_CARONA : "caronas (1:N)"
+    EVENTO ||--o{ TRANSPORTE_QUALIDADE : "controle_qualidade (1:N)"
+    EVENTO ||--o{ TRANSPORTE_EQUIPAMENTO_CO30 : "equipamentos_CO43 (1:N)"
+    TRANSPORTE_ONIBUS ||--o{ TRANSPORTE_PASSAGEIRO : "SH_planilha_63_assentos (1:N)"
+    CONGREGACAO ||--o{ TRANSPORTE_PASSAGEIRO : "vincula (1:N)"
+    CONGREGACAO ||--o{ TRANSPORTE_CARONA : "organiza (1:N)"
 
     VOLUNTARIO ||--o{ PROGRAMA_PARTE : "orador_ou_substituto (1:N)"
     VOLUNTARIO ||--o{ PARTICIPACAO_PROGRAMA : "participa (1:N)"

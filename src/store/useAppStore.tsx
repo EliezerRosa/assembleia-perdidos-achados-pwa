@@ -1,6 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_ITEM_TYPES } from '../constants/catalog';
 import { importFromSpreadsheetBuffer } from '../services/excelService';
+import {
+  buildDefaultGuarapariSchedule,
+  computeIndicadoresKpis,
+} from '../services/indicadoresService';
+import {
+  buildDefaultGuarapariCleaningCards,
+  buildDefaultVistoriaFinal,
+  computeEstoqueSaldo,
+  computeLimpezaKpis,
+} from '../services/limpezaService';
 import { executeMerge } from '../services/mergeService';
 import { computePresidenciaKpis } from '../services/presidenciaService';
 import {
@@ -8,6 +18,7 @@ import {
   reorderSentinelaComentario,
   restoreSentinelaFromBackup,
 } from '../services/sentinelaService';
+import { computeTransporteAuditoria } from '../services/transporteService';
 import {
   createDemoSeedData,
   createEmptyDatabase,
@@ -33,16 +44,25 @@ import type {
   CategoriaItem,
   ComunicacaoLog,
   ConfiguracaoDispositivo,
+  Congregacao,
+  ContagemAssistencia,
   ConversaMensagem,
+  DepartamentoSetor,
   DestinoSA,
   DocumentoReferencia,
+  EstacionamentoOcorrencia,
+  EstacionamentoStatusOperacional,
   EstrategiaColisaoEtiqueta,
   EstrategiaConflitoId,
   Evento,
   GuiaAudioVideo,
+  IndicadorEscalaSlot,
   Item,
   ItemProcurado,
   LembreteAgenda,
+  LimpezaEstoqueItem,
+  LimpezaFichaExecucao,
+  LimpezaRondaSanitario,
   NavTab,
   ParticipacaoPrograma,
   ProgramaParte,
@@ -52,7 +72,13 @@ import type {
   StatusItem,
   SyncBundle,
   SyncLogEntry,
+  TransporteCarona,
+  TransporteEquipamentoCO30,
+  TransporteOnibus,
+  TransportePassageiro,
+  TransporteQualidadeRelatorio,
   ValorItem,
+  VistoriaFinalRegistro,
   Voluntario,
 } from '../types/domain';
 
@@ -90,6 +116,9 @@ export function getSuiteForTab(tab: NavTab): AppSuiteMode | null {
   }
   if (tab.startsWith('presidencia_')) return 'presidencia';
   if (tab.startsWith('sentinela_')) return 'sentinela';
+  if (tab.startsWith('indicadores_')) return 'indicadores';
+  if (tab.startsWith('limpeza_')) return 'limpeza';
+  if (tab.startsWith('transporte_')) return 'transporte';
   return null;
 }
 
@@ -161,11 +190,64 @@ interface AppContextValue {
   deleteProcurado: (id: string) => void;
   saveRelatorio: (rel: RelatorioFinal) => void;
 
-  // Voluntários & Conversas (Compartilhados)
+  // Voluntários, Congregações, Setores & Conversas (Compartilhados)
   createVoluntario: (input: Omit<Voluntario, 'id' | 'createdAt' | 'updatedAt'>) => Voluntario;
   updateVoluntario: (v: Voluntario) => void;
   deleteVoluntario: (id: string) => void;
+  createCongregacao: (input: Omit<Congregacao, 'id' | 'createdAt' | 'updatedAt'>) => Congregacao;
+  updateCongregacao: (c: Congregacao) => void;
+  deleteCongregacao: (id: string) => void;
+  createDepartamentoSetor: (input: Omit<DepartamentoSetor, 'id' | 'numero' | 'createdAt' | 'updatedAt'>) => DepartamentoSetor;
+  updateDepartamentoSetor: (s: DepartamentoSetor) => void;
+  deleteDepartamentoSetor: (id: string) => void;
   addConversaMensagem: (input: Omit<ConversaMensagem, 'id' | 'timestamp'>) => ConversaMensagem;
+
+  // App 4: Indicadores & Estacionamento
+  generateGuarapariSchedule: (eventoId: string) => void;
+  createIndicadorSlot: (input: Omit<IndicadorEscalaSlot, 'id' | 'createdAt' | 'updatedAt'>) => IndicadorEscalaSlot;
+  updateIndicadorSlot: (slot: IndicadorEscalaSlot) => void;
+  deleteIndicadorSlot: (id: string) => void;
+  createContagemAssistencia: (input: Omit<ContagemAssistencia, 'id' | 'createdAt' | 'updatedAt'>) => ContagemAssistencia;
+  updateContagemAssistencia: (c: ContagemAssistencia) => void;
+  deleteContagemAssistencia: (id: string) => void;
+  createEstacionamentoOcorrencia: (
+    input: Omit<EstacionamentoOcorrencia, 'id' | 'createdAt' | 'updatedAt'>,
+  ) => EstacionamentoOcorrencia;
+  updateEstacionamentoOcorrencia: (o: EstacionamentoOcorrencia) => void;
+  deleteEstacionamentoOcorrencia: (id: string) => void;
+  saveEstacionamentoStatus: (status: Omit<EstacionamentoStatusOperacional, 'updatedAt'>) => void;
+
+  // App 5: Limpeza
+  generateGuarapariCleaningCards: (eventoId: string) => void;
+  updateLimpezaFicha: (f: LimpezaFichaExecucao) => void;
+  createLimpezaRonda: (input: Omit<LimpezaRondaSanitario, 'id' | 'createdAt' | 'updatedAt'>) => LimpezaRondaSanitario;
+  deleteLimpezaRonda: (id: string) => void;
+  createLimpezaEstoque: (input: Omit<LimpezaEstoqueItem, 'id' | 'qtdFinal' | 'createdAt' | 'updatedAt'>) => LimpezaEstoqueItem;
+  updateLimpezaEstoque: (e: LimpezaEstoqueItem) => void;
+  deleteLimpezaEstoque: (id: string) => void;
+  saveVistoriaFinal: (v: VistoriaFinalRegistro) => void;
+  ensureVistoriaFinalForEvent: (eventoId: string) => VistoriaFinalRegistro;
+
+  // App 6: Transporte (SCT + Congregações + CO-43)
+  createTransporteOnibus: (input: Omit<TransporteOnibus, 'id' | 'createdAt' | 'updatedAt'>) => TransporteOnibus;
+  updateTransporteOnibus: (o: TransporteOnibus) => void;
+  deleteTransporteOnibus: (id: string) => void;
+  createTransportePassageiro: (input: Omit<TransportePassageiro, 'id' | 'createdAt' | 'updatedAt'>) => TransportePassageiro;
+  updateTransportePassageiro: (p: TransportePassageiro) => void;
+  deleteTransportePassageiro: (id: string) => void;
+  createTransporteCarona: (input: Omit<TransporteCarona, 'id' | 'createdAt' | 'updatedAt'>) => TransporteCarona;
+  updateTransporteCarona: (c: TransporteCarona) => void;
+  deleteTransporteCarona: (id: string) => void;
+  createTransporteQualidade: (
+    input: Omit<TransporteQualidadeRelatorio, 'id' | 'createdAt' | 'updatedAt'>,
+  ) => TransporteQualidadeRelatorio;
+  updateTransporteQualidade: (q: TransporteQualidadeRelatorio) => void;
+  deleteTransporteQualidade: (id: string) => void;
+  createTransporteEquipamento: (
+    input: Omit<TransporteEquipamentoCO30, 'id' | 'createdAt' | 'updatedAt'>,
+  ) => TransporteEquipamentoCO30;
+  updateTransporteEquipamento: (e: TransporteEquipamentoCO30) => void;
+  deleteTransporteEquipamento: (id: string) => void;
 
   // Presidência do Congresso
   createProgramaParte: (
@@ -239,6 +321,9 @@ interface AppContextValue {
   procuradosAbertosCount: number;
   faltamDia1Count: number;
   sentinelaPendentesCount: number;
+  indicadoresAlertasCount: number;
+  limpezaPendentesCount: number;
+  transportePendenciasCount: number;
   getNextTagForEvent: (eventoId: string) => { numero: number; codigo: string };
   getSuggestedFormPage: (eventoId: string) => number;
 }
@@ -278,7 +363,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveSuite(suite);
     if (suite === 'achados') setActiveTabState('itens');
     else if (suite === 'presidencia') setActiveTabState('presidencia_foco');
-    else setActiveTabState('sentinela_estudo');
+    else if (suite === 'sentinela') setActiveTabState('sentinela_estudo');
+    else if (suite === 'indicadores') setActiveTabState('indicadores_mapa');
+    else if (suite === 'limpeza') setActiveTabState('limpeza_fichas');
+    else setActiveTabState('transporte_congregacoes');
   }, []);
 
   const notify = useCallback(
@@ -346,6 +434,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       : db.sentinelaComentarios;
     return evCom.filter((c) => !c.presenteDia1 || !c.ensaioPalcoFeito).length;
   }, [db.sentinelaComentarios, activeEvento]);
+
+  const indicadoresAlertasCount = useMemo(() => {
+    const evId = activeEvento?.id;
+    const slots = evId ? db.indicadoresEscala.filter((s) => s.eventoId === evId) : db.indicadoresEscala;
+    const cnts = evId ? db.contagensAssistencia.filter((c) => c.eventoId === evId) : db.contagensAssistencia;
+    const ocos = evId ? db.estacionamentoOcorrencias.filter((o) => o.eventoId === evId) : db.estacionamentoOcorrencias;
+    const k = computeIndicadoresKpis(slots, cnts, ocos);
+    return k.intervaloCriticosSemCobertura + k.ocorrenciasAbertas;
+  }, [db.indicadoresEscala, db.contagensAssistencia, db.estacionamentoOcorrencias, activeEvento]);
+
+  const limpezaPendentesCount = useMemo(() => {
+    const evId = activeEvento?.id;
+    const fichas = evId ? db.limpezaFichas.filter((f) => f.eventoId === evId) : db.limpezaFichas;
+    const rondas = evId ? db.limpezaRondas.filter((r) => r.eventoId === evId) : db.limpezaRondas;
+    const est = evId ? db.limpezaEstoque.filter((e) => e.eventoId === evId) : db.limpezaEstoque;
+    const vist = evId ? db.vistoriasFinais.find((v) => v.eventoId === evId) : db.vistoriasFinais[0];
+    const k = computeLimpezaKpis(fichas, rondas, est, vist);
+    return k.rondasComAlerta + k.itensBaixoEstoque;
+  }, [db.limpezaFichas, db.limpezaRondas, db.limpezaEstoque, db.vistoriasFinais, activeEvento]);
+
+  const transportePendenciasCount = useMemo(() => {
+    const evId = activeEvento?.id;
+    const congs = evId ? db.congregacoes.filter((c) => c.eventoId === evId) : db.congregacoes;
+    const buses = evId ? db.transporteOnibus.filter((b) => b.eventoId === evId) : db.transporteOnibus;
+    const cars = evId ? db.transporteCaronas.filter((c) => c.eventoId === evId) : db.transporteCaronas;
+    const qlds = evId ? db.transporteQualidade.filter((q) => q.eventoId === evId) : db.transporteQualidade;
+    const eqps = evId ? db.transporteEquipamentos.filter((e) => e.eventoId === evId) : db.transporteEquipamentos;
+    const aud = computeTransporteAuditoria(congs, buses, cars, qlds, eqps);
+    return aud.congregacoesPendentesComprovante + aud.relatoriosQualidadeComAlerta;
+  }, [
+    db.congregacoes,
+    db.transporteOnibus,
+    db.transporteCaronas,
+    db.transporteQualidade,
+    db.transporteEquipamentos,
+    activeEvento,
+  ]);
 
   const getNextTagForEvent = useCallback(
     (eventoId: string) => {
@@ -472,6 +597,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           procurados: prev.procurados.filter((p) => p.eventoId !== eventoId),
           relatorios: prev.relatorios.filter((r) => r.eventoId !== eventoId),
           voluntarios: prev.voluntarios.filter((v) => v.eventoId !== eventoId),
+          congregacoes: prev.congregacoes.filter((c) => c.eventoId !== eventoId),
+          departamentosSetores: prev.departamentosSetores.filter((s) => s.eventoId !== eventoId),
           programaPartes: prev.programaPartes.filter((p) => p.eventoId !== eventoId),
           participacoes: prev.participacoes.filter((p) => p.eventoId !== eventoId),
           guiaAV: prev.guiaAV.filter((g) => g.eventoId !== eventoId),
@@ -480,6 +607,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sentinelaEstudos: prev.sentinelaEstudos.filter((s) => s.eventoId !== eventoId),
           sentinelaComentarios: prev.sentinelaComentarios.filter((c) => c.eventoId !== eventoId),
           conversas: prev.conversas.filter((m) => m.eventoId !== eventoId),
+          indicadoresEscala: prev.indicadoresEscala.filter((i) => i.eventoId !== eventoId),
+          contagensAssistencia: prev.contagensAssistencia.filter((c) => c.eventoId !== eventoId),
+          estacionamentoOcorrencias: prev.estacionamentoOcorrencias.filter((o) => o.eventoId !== eventoId),
+          estacionamentoStatus: prev.estacionamentoStatus.filter((s) => s.eventoId !== eventoId),
+          limpezaFichas: prev.limpezaFichas.filter((f) => f.eventoId !== eventoId),
+          limpezaRondas: prev.limpezaRondas.filter((r) => r.eventoId !== eventoId),
+          limpezaEstoque: prev.limpezaEstoque.filter((e) => e.eventoId !== eventoId),
+          vistoriasFinais: prev.vistoriasFinais.filter((v) => v.eventoId !== eventoId),
+          transporteOnibus: prev.transporteOnibus.filter((b) => b.eventoId !== eventoId),
+          transportePassageiros: prev.transportePassageiros.filter((p) => p.eventoId !== eventoId),
+          transporteCaronas: prev.transporteCaronas.filter((c) => c.eventoId !== eventoId),
+          transporteQualidade: prev.transporteQualidade.filter((q) => q.eventoId !== eventoId),
+          transporteEquipamentos: prev.transporteEquipamentos.filter((e) => e.eventoId !== eventoId),
           activeEventoId: prev.activeEventoId === eventoId ? (remainingEvents[0]?.id ?? null) : prev.activeEventoId,
         };
       });
@@ -1206,6 +1346,384 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [notify],
   );
 
+  /* --- BACKBONE v3: CONGREGAÇÕES & SETORES DE DEPARTAMENTO --- */
+  const createCongregacao: AppContextValue['createCongregacao'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: Congregacao = { ...input, id: generateId('cng'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, congregacoes: [...prev.congregacoes, novo] }));
+      notify(`Congregação "${novo.nome}" cadastrada!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateCongregacao = useCallback((c: Congregacao) => {
+    setDb((prev) => ({
+      ...prev,
+      congregacoes: prev.congregacoes.map((x) => (x.id === c.id ? { ...c, updatedAt: new Date().toISOString() } : x)),
+    }));
+  }, []);
+
+  const deleteCongregacao = useCallback(
+    (id: string) => {
+      setDb((prev) => ({ ...prev, congregacoes: prev.congregacoes.filter((x) => x.id !== id) }));
+      notify('Congregação removida.', 'info');
+    },
+    [notify],
+  );
+
+  const createDepartamentoSetor: AppContextValue['createDepartamentoSetor'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const sameDept = db.departamentosSetores.filter(
+        (s) => s.eventoId === input.eventoId && s.departamento === input.departamento,
+      );
+      const nextNum = sameDept.reduce((m, s) => Math.max(m, s.numero), 0) + 1;
+      const novo: DepartamentoSetor = {
+        ...input,
+        id: generateId('set'),
+        numero: nextNum,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setDb((prev) => ({ ...prev, departamentosSetores: [...prev.departamentosSetores, novo] }));
+      notify(`Setor ${nextNum} criado em ${novo.departamento}!`, 'success');
+      return novo;
+    },
+    [db.departamentosSetores, notify],
+  );
+
+  const updateDepartamentoSetor = useCallback((s: DepartamentoSetor) => {
+    setDb((prev) => ({
+      ...prev,
+      departamentosSetores: prev.departamentosSetores.map((x) =>
+        x.id === s.id ? { ...s, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteDepartamentoSetor = useCallback(
+    (id: string) => {
+      setDb((prev) => ({ ...prev, departamentosSetores: prev.departamentosSetores.filter((x) => x.id !== id) }));
+      notify('Setor removido.', 'info');
+    },
+    [notify],
+  );
+
+  /* --- APP 4: INDICADORES & ESTACIONAMENTO --- */
+  const generateGuarapariSchedule = useCallback(
+    (eventoId: string) => {
+      const generated = buildDefaultGuarapariSchedule(eventoId);
+      setDb((prev) => ({
+        ...prev,
+        indicadoresEscala: [...prev.indicadoresEscala.filter((s) => s.eventoId !== eventoId), ...generated],
+      }));
+      notify(`Escala padrão Guarapari gerada (${generated.length} turnos em 21 postos)!`, 'success', true);
+    },
+    [notify],
+  );
+
+  const createIndicadorSlot: AppContextValue['createIndicadorSlot'] = useCallback((input) => {
+    const now = new Date().toISOString();
+    const novo: IndicadorEscalaSlot = { ...input, id: generateId('ind'), createdAt: now, updatedAt: now };
+    setDb((prev) => ({ ...prev, indicadoresEscala: [...prev.indicadoresEscala, novo] }));
+    return novo;
+  }, []);
+
+  const updateIndicadorSlot = useCallback((slot: IndicadorEscalaSlot) => {
+    setDb((prev) => ({
+      ...prev,
+      indicadoresEscala: prev.indicadoresEscala.map((s) =>
+        s.id === slot.id ? { ...slot, updatedAt: new Date().toISOString() } : s,
+      ),
+    }));
+  }, []);
+
+  const deleteIndicadorSlot = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, indicadoresEscala: prev.indicadoresEscala.filter((s) => s.id !== id) }));
+  }, []);
+
+  const createContagemAssistencia: AppContextValue['createContagemAssistencia'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: ContagemAssistencia = { ...input, id: generateId('cnt'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, contagensAssistencia: [novo, ...prev.contagensAssistencia] }));
+      notify(`Contagem CO-24 (${novo.diaLabel} • ${novo.sessao}) criada!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateContagemAssistencia = useCallback((c: ContagemAssistencia) => {
+    setDb((prev) => ({
+      ...prev,
+      contagensAssistencia: prev.contagensAssistencia.map((x) =>
+        x.id === c.id ? { ...c, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteContagemAssistencia = useCallback(
+    (id: string) => {
+      setDb((prev) => ({ ...prev, contagensAssistencia: prev.contagensAssistencia.filter((x) => x.id !== id) }));
+      notify('Contagem removida.', 'info');
+    },
+    [notify],
+  );
+
+  const createEstacionamentoOcorrencia: AppContextValue['createEstacionamentoOcorrencia'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: EstacionamentoOcorrencia = { ...input, id: generateId('est'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, estacionamentoOcorrencias: [novo, ...prev.estacionamentoOcorrencias] }));
+      notify(`Ocorrência "${novo.tipo}" registrada.`, 'warning');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateEstacionamentoOcorrencia = useCallback((o: EstacionamentoOcorrencia) => {
+    setDb((prev) => ({
+      ...prev,
+      estacionamentoOcorrencias: prev.estacionamentoOcorrencias.map((x) =>
+        x.id === o.id ? { ...o, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteEstacionamentoOcorrencia = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, estacionamentoOcorrencias: prev.estacionamentoOcorrencias.filter((x) => x.id !== id) }));
+  }, []);
+
+  const saveEstacionamentoStatus: AppContextValue['saveEstacionamentoStatus'] = useCallback((st) => {
+    const updated: EstacionamentoStatusOperacional = { ...st, updatedAt: new Date().toISOString() };
+    setDb((prev) => {
+      const exists = prev.estacionamentoStatus.some((x) => x.eventoId === st.eventoId);
+      return {
+        ...prev,
+        estacionamentoStatus: exists
+          ? prev.estacionamentoStatus.map((x) => (x.eventoId === st.eventoId ? updated : x))
+          : [...prev.estacionamentoStatus, updated],
+      };
+    });
+  }, []);
+
+  /* --- APP 5: LIMPEZA --- */
+  const generateGuarapariCleaningCards = useCallback(
+    (eventoId: string) => {
+      const cards = buildDefaultGuarapariCleaningCards(eventoId);
+      setDb((prev) => ({
+        ...prev,
+        limpezaFichas: [...prev.limpezaFichas.filter((f) => f.eventoId !== eventoId), ...cards],
+      }));
+      notify('9 Fichas Oficiais de Limpeza (Guarapari Março/26) carregadas!', 'success', true);
+    },
+    [notify],
+  );
+
+  const updateLimpezaFicha = useCallback((f: LimpezaFichaExecucao) => {
+    setDb((prev) => ({
+      ...prev,
+      limpezaFichas: prev.limpezaFichas.map((x) => (x.id === f.id ? { ...f, updatedAt: new Date().toISOString() } : x)),
+    }));
+  }, []);
+
+  const createLimpezaRonda: AppContextValue['createLimpezaRonda'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: LimpezaRondaSanitario = { ...input, id: generateId('rnd'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, limpezaRondas: [novo, ...prev.limpezaRondas] }));
+      notify(`Ronda registrada: ${novo.sanitarioNome} (${novo.horaRonda}).`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const deleteLimpezaRonda = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, limpezaRondas: prev.limpezaRondas.filter((x) => x.id !== id) }));
+  }, []);
+
+  const createLimpezaEstoque: AppContextValue['createLimpezaEstoque'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const { qtdFinal } = computeEstoqueSaldo(input);
+      const novo: LimpezaEstoqueItem = { ...input, qtdFinal, id: generateId('etq'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, limpezaEstoque: [...prev.limpezaEstoque, novo] }));
+      notify(`Item "${novo.produto}" adicionado ao estoque de limpeza.`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateLimpezaEstoque = useCallback((e: LimpezaEstoqueItem) => {
+    const { qtdFinal } = computeEstoqueSaldo(e);
+    setDb((prev) => ({
+      ...prev,
+      limpezaEstoque: prev.limpezaEstoque.map((x) =>
+        x.id === e.id ? { ...e, qtdFinal, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteLimpezaEstoque = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, limpezaEstoque: prev.limpezaEstoque.filter((x) => x.id !== id) }));
+  }, []);
+
+  const saveVistoriaFinal = useCallback((v: VistoriaFinalRegistro) => {
+    const updated = { ...v, updatedAt: new Date().toISOString() };
+    setDb((prev) => {
+      const exists = prev.vistoriasFinais.some((x) => x.id === v.id || x.eventoId === v.eventoId);
+      return {
+        ...prev,
+        vistoriasFinais: exists
+          ? prev.vistoriasFinais.map((x) => (x.id === v.id || x.eventoId === v.eventoId ? updated : x))
+          : [...prev.vistoriasFinais, updated],
+      };
+    });
+  }, []);
+
+  const ensureVistoriaFinalForEvent = useCallback(
+    (eventoId: string) => {
+      const existing = db.vistoriasFinais.find((v) => v.eventoId === eventoId);
+      if (existing) return existing;
+      const ev = db.eventos.find((e) => e.id === eventoId);
+      const created = buildDefaultVistoriaFinal(
+        eventoId,
+        ev ? `${ev.circuito || ev.codigo} • ${ev.tipo}` : 'Evento',
+        ev?.data ?? new Date().toISOString().slice(0, 10),
+      );
+      setDb((prev) => ({ ...prev, vistoriasFinais: [...prev.vistoriasFinais, created] }));
+      return created;
+    },
+    [db.vistoriasFinais, db.eventos],
+  );
+
+  /* --- APP 6: TRANSPORTE (SCT + CONGREGAÇÕES + CO-43) --- */
+  const createTransporteOnibus: AppContextValue['createTransporteOnibus'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: TransporteOnibus = { ...input, id: generateId('bus'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, transporteOnibus: [...prev.transporteOnibus, novo] }));
+      notify(`${novo.numeroOnibus} cadastrado no SCT!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateTransporteOnibus = useCallback((o: TransporteOnibus) => {
+    setDb((prev) => ({
+      ...prev,
+      transporteOnibus: prev.transporteOnibus.map((x) =>
+        x.id === o.id ? { ...o, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteTransporteOnibus = useCallback(
+    (id: string) => {
+      setDb((prev) => ({
+        ...prev,
+        transporteOnibus: prev.transporteOnibus.filter((x) => x.id !== id),
+        transportePassageiros: prev.transportePassageiros.filter((p) => p.onibusId !== id),
+      }));
+      notify('Ônibus e lista de assentos vinculados removidos.', 'info');
+    },
+    [notify],
+  );
+
+  const createTransportePassageiro: AppContextValue['createTransportePassageiro'] = useCallback((input) => {
+    const now = new Date().toISOString();
+    const novo: TransportePassageiro = { ...input, id: generateId('pas'), createdAt: now, updatedAt: now };
+    setDb((prev) => ({ ...prev, transportePassageiros: [...prev.transportePassageiros, novo] }));
+    return novo;
+  }, []);
+
+  const updateTransportePassageiro = useCallback((p: TransportePassageiro) => {
+    setDb((prev) => ({
+      ...prev,
+      transportePassageiros: prev.transportePassageiros.map((x) =>
+        x.id === p.id ? { ...p, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteTransportePassageiro = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, transportePassageiros: prev.transportePassageiros.filter((x) => x.id !== id) }));
+  }, []);
+
+  const createTransporteCarona: AppContextValue['createTransporteCarona'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: TransporteCarona = { ...input, id: generateId('car'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, transporteCaronas: [...prev.transporteCaronas, novo] }));
+      notify(`Carona de ${novo.motoristaNome} cadastrada!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateTransporteCarona = useCallback((c: TransporteCarona) => {
+    setDb((prev) => ({
+      ...prev,
+      transporteCaronas: prev.transporteCaronas.map((x) =>
+        x.id === c.id ? { ...c, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteTransporteCarona = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, transporteCaronas: prev.transporteCaronas.filter((x) => x.id !== id) }));
+  }, []);
+
+  const createTransporteQualidade: AppContextValue['createTransporteQualidade'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: TransporteQualidadeRelatorio = { ...input, id: generateId('qld'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, transporteQualidade: [novo, ...prev.transporteQualidade] }));
+      notify(`Relatório de Controle de Qualidade (${novo.numeroOnibus}) salvo!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateTransporteQualidade = useCallback((q: TransporteQualidadeRelatorio) => {
+    setDb((prev) => ({
+      ...prev,
+      transporteQualidade: prev.transporteQualidade.map((x) =>
+        x.id === q.id ? { ...q, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteTransporteQualidade = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, transporteQualidade: prev.transporteQualidade.filter((x) => x.id !== id) }));
+  }, []);
+
+  const createTransporteEquipamento: AppContextValue['createTransporteEquipamento'] = useCallback(
+    (input) => {
+      const now = new Date().toISOString();
+      const novo: TransporteEquipamentoCO30 = { ...input, id: generateId('eqp'), createdAt: now, updatedAt: now };
+      setDb((prev) => ({ ...prev, transporteEquipamentos: [novo, ...prev.transporteEquipamentos] }));
+      notify(`Equipamento CO-30 #${novo.etiquetaCodigo} registrado!`, 'success');
+      return novo;
+    },
+    [notify],
+  );
+
+  const updateTransporteEquipamento = useCallback((e: TransporteEquipamentoCO30) => {
+    setDb((prev) => ({
+      ...prev,
+      transporteEquipamentos: prev.transporteEquipamentos.map((x) =>
+        x.id === e.id ? { ...e, updatedAt: new Date().toISOString() } : x,
+      ),
+    }));
+  }, []);
+
+  const deleteTransporteEquipamento = useCallback((id: string) => {
+    setDb((prev) => ({ ...prev, transporteEquipamentos: prev.transporteEquipamentos.filter((x) => x.id !== id) }));
+  }, []);
+
   const updateConfig = useCallback((patch: Partial<ConfiguracaoDispositivo>) => {
     setDb((prev) => ({
       ...prev,
@@ -1269,6 +1787,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       itens: [...seed.itens, ...prev.itens],
       procurados: [...seed.procurados, ...prev.procurados],
       voluntarios: [...seed.voluntarios, ...prev.voluntarios],
+      congregacoes: [...seed.congregacoes, ...prev.congregacoes],
+      departamentosSetores: [...seed.departamentosSetores, ...prev.departamentosSetores],
       programaPartes: [...seed.programaPartes, ...prev.programaPartes],
       participacoes: [...seed.participacoes, ...prev.participacoes],
       guiaAV: [...seed.guiaAV, ...prev.guiaAV],
@@ -1277,8 +1797,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       sentinelaEstudos: [...seed.sentinelaEstudos, ...prev.sentinelaEstudos],
       sentinelaComentarios: [...seed.sentinelaComentarios, ...prev.sentinelaComentarios],
       conversas: [...seed.conversas, ...prev.conversas],
+      indicadoresEscala: [...seed.indicadoresEscala, ...prev.indicadoresEscala],
+      contagensAssistencia: [...seed.contagensAssistencia, ...prev.contagensAssistencia],
+      estacionamentoOcorrencias: [...seed.estacionamentoOcorrencias, ...prev.estacionamentoOcorrencias],
+      estacionamentoStatus: [...seed.estacionamentoStatus, ...prev.estacionamentoStatus],
+      limpezaFichas: [...seed.limpezaFichas, ...prev.limpezaFichas],
+      limpezaRondas: [...seed.limpezaRondas, ...prev.limpezaRondas],
+      limpezaEstoque: [...seed.limpezaEstoque, ...prev.limpezaEstoque],
+      vistoriasFinais: [...seed.vistoriasFinais, ...prev.vistoriasFinais],
+      transporteOnibus: [...seed.transporteOnibus, ...prev.transporteOnibus],
+      transportePassageiros: [...seed.transportePassageiros, ...prev.transportePassageiros],
+      transporteCaronas: [...seed.transporteCaronas, ...prev.transporteCaronas],
+      transporteQualidade: [...seed.transporteQualidade, ...prev.transporteQualidade],
+      transporteEquipamentos: [...seed.transporteEquipamentos, ...prev.transporteEquipamentos],
     }));
-    notify('Demonstração completa (Achados + Presidência + Sentinela) carregada!', 'success', true);
+    notify('Demonstração completa (6 Apps Embutidos) carregada!', 'success', true);
   }, [db.config, notify]);
 
   const clearAllData = useCallback(() => {
@@ -1336,7 +1869,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     createVoluntario,
     updateVoluntario,
     deleteVoluntario,
+    createCongregacao,
+    updateCongregacao,
+    deleteCongregacao,
+    createDepartamentoSetor,
+    updateDepartamentoSetor,
+    deleteDepartamentoSetor,
     addConversaMensagem,
+    generateGuarapariSchedule,
+    createIndicadorSlot,
+    updateIndicadorSlot,
+    deleteIndicadorSlot,
+    createContagemAssistencia,
+    updateContagemAssistencia,
+    deleteContagemAssistencia,
+    createEstacionamentoOcorrencia,
+    updateEstacionamentoOcorrencia,
+    deleteEstacionamentoOcorrencia,
+    saveEstacionamentoStatus,
+    generateGuarapariCleaningCards,
+    updateLimpezaFicha,
+    createLimpezaRonda,
+    deleteLimpezaRonda,
+    createLimpezaEstoque,
+    updateLimpezaEstoque,
+    deleteLimpezaEstoque,
+    saveVistoriaFinal,
+    ensureVistoriaFinalForEvent,
+    createTransporteOnibus,
+    updateTransporteOnibus,
+    deleteTransporteOnibus,
+    createTransportePassageiro,
+    updateTransportePassageiro,
+    deleteTransportePassageiro,
+    createTransporteCarona,
+    updateTransporteCarona,
+    deleteTransporteCarona,
+    createTransporteQualidade,
+    updateTransporteQualidade,
+    deleteTransporteQualidade,
+    createTransporteEquipamento,
+    updateTransporteEquipamento,
+    deleteTransporteEquipamento,
     createProgramaParte,
     updateProgramaParte,
     deleteProgramaParte,
@@ -1375,6 +1949,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     procuradosAbertosCount,
     faltamDia1Count,
     sentinelaPendentesCount,
+    indicadoresAlertasCount,
+    limpezaPendentesCount,
+    transportePendenciasCount,
     getNextTagForEvent,
     getSuggestedFormPage,
   };

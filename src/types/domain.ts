@@ -1,7 +1,13 @@
 export type EventoTipo = 'Assembleia' | 'Congresso' | 'Reunião Especial' | string;
 export type EventoParte = 'A' | 'B' | 'Única' | '';
 
-export type AppSuiteMode = 'achados' | 'presidencia' | 'sentinela';
+export type AppSuiteMode =
+  | 'achados'
+  | 'presidencia'
+  | 'sentinela'
+  | 'indicadores'
+  | 'limpeza'
+  | 'transporte';
 
 export type ValorItem = 'Baixo' | 'Comum' | 'Médio' | 'Alto' | 'Precioso';
 export type CategoriaItem = 'Perdido' | 'Guardado' | 'Criança' | 'Idoso' | 'Adulto';
@@ -203,9 +209,49 @@ export interface Voluntario {
   departamento: DepartamentoCongresso;
   areaDesignacao: AreaDesignacao;
   funcaoSetor: FuncaoSetor;
+  podeServirEm?: DepartamentoCongresso[];
+  setorId?: string;
   habilitadoSentinela: boolean;
   habilitadoDemos: boolean;
   observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Congregacao {
+  id: string;
+  eventoId: string;
+  nome: string;
+  cidadeEstado: string;
+  circuito: string;
+  coordenadorTransporteNome: string;
+  coordenadorTransporteTelefone: string;
+  ajudanteTransporteNome: string;
+  vagasReservadasOnibus: number;
+  valorPassagemUnitario: number;
+  comprovanteStatus: 'Pendente' | 'Enviado' | 'Auditado';
+  comprovanteReferencia: string;
+  reciboS24Emitido: boolean;
+  folhaS26Registrada: boolean;
+  setorLimpezaDesignado: string;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DepartamentoSetor {
+  id: string;
+  eventoId: string;
+  departamento: DepartamentoCongresso;
+  numero: number; // Auto-numerado 1..N por departamento
+  nome: string;
+  descricao: string;
+  corHex: string;
+  supervisorNome: string;
+  homemChaveNome: string;
+  capitaoNome: string;
+  voluntariosNomes: string[];
+  capacidadeAlvo: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -484,6 +530,361 @@ export interface SentinelaComentario {
 }
 
 /* ============================================================================
+ * APP EMBUTIDO 4 — DEPARTAMENTO DE INDICADORES & ESTACIONAMENTO (CO-23/24/65)
+ * ============================================================================ */
+
+export type CategoriaPostoIndicador =
+  | 'Auditorio'
+  | 'Entrada'
+  | 'Palco_Contas'
+  | 'Batismo'
+  | 'Corredor'
+  | 'Onibus';
+
+export type FaixaTurnoIndicador =
+  | '08:00-10:15'
+  | '10:15-12:10'
+  | '12:10-12:40'
+  | '12:40-13:20'
+  | '13:20-14:35'
+  | '14:35-16:00';
+
+export interface IndicadorEscalaSlot {
+  id: string;
+  eventoId: string;
+  postoCodigo: string; // Ex.: "SET-A", "ENT-01", "PALCO-ENT", "BATISMO"
+  postoNome: string;
+  categoriaPosto: CategoriaPostoIndicador;
+  corHex: string;
+  coberturaContinuaIntervalo: boolean;
+  turno: FaixaTurnoIndicador;
+  indicadorNome: string;
+  congregacao: string;
+  telefone: string;
+  capitaoNome: string;
+  checkInPresente: boolean;
+  crachaEntregue: boolean; // CO-19a
+  reuniaoMatinalOk: boolean;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContagemSetorLinha {
+  setorCodigo: string; // A..J + extras
+  setorNome: string;
+  assentosCapacidade: number;
+  indicadorNome: string;
+  contagem: number;
+}
+
+export interface ContagemAssistencia {
+  id: string;
+  eventoId: string;
+  diaLabel: string; // Ex.: "Dia 1 (Sexta)", "Sábado", "Domingo", "Assembleia"
+  sessao: TurnoCongresso;
+  horaContagem: string; // Ex.: "10:45"
+  capitaoResponsavel: string;
+  setores: ContagemSetorLinha[];
+  streamingAssistencia: number; // CO-1 §17
+  streamingCongregacoes: string;
+  anunciadaPresidente: boolean;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TipoOcorrenciaIndicador =
+  | 'Veículo / Estacionamento'
+  | 'Vaga PCD / Idoso'
+  | 'Ônibus / Embarque'
+  | 'Pessoa Perdida (Pol. #56)'
+  | 'Emergência Médica'
+  | 'Pessoa Agitada / Ordem'
+  | 'Alarme / Segurança'
+  | 'Outro';
+
+export interface EstacionamentoOcorrencia {
+  id: string;
+  eventoId: string;
+  dataHora: string; // ISO ou HH:mm
+  tipo: TipoOcorrenciaIndicador;
+  local: string;
+  descricao: string;
+  placaOuEnvolvidos: string;
+  providencia: string;
+  responsavelRegistro: string;
+  acionouPrimeirosSocorros: boolean;
+  avisouRepresentanteSA: boolean;
+  status: 'Aberta' | 'Resolvida';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EstacionamentoStatusOperacional {
+  eventoId: string;
+  portoesAbertosHora: string;
+  coletesDisponiveis: number;
+  coletesEmUso: number;
+  conesDisponiveis: number;
+  vagasPcdOcupadas: number;
+  vagasPcdTotal: number;
+  onibusEstacionados: number;
+  areaExtraAtivada: boolean;
+  rondaDuplaAtiva: boolean;
+  observacoes: string;
+  updatedAt: string;
+}
+
+/* ============================================================================
+ * APP EMBUTIDO 5 — DEPARTAMENTO DE LIMPEZA (Manual Guarapari Março-26 + S-330)
+ * ============================================================================ */
+
+export type MomentoLimpeza = 'Durante o Evento' | 'Após o Batismo' | 'Final do Dia' | 'Durante e Final';
+export type CorPanoLimpeza = 'Azul' | 'Laranja' | 'Vermelho' | 'Misto';
+
+export interface LimpezaKitItem {
+  descricao: string;
+  quantidade: number;
+  retirado: boolean;
+  devolvido: boolean;
+}
+
+export interface LimpezaEtapaItem {
+  id: string;
+  texto: string;
+  concluido: boolean;
+}
+
+export interface LimpezaFichaExecucao {
+  id: string;
+  eventoId: string;
+  fichaCodigo: string; // AUDITORIO, CUIDADOS_INFANTIS, PALCO, CURATIVOS, SANITARIOS, SANITARIO_PEQ, VESTIARIOS, RUAS, LIXO
+  setorNome: string;
+  voluntariosPrevistos: number;
+  momento: MomentoLimpeza;
+  corPanoPrincipal: CorPanoLimpeza;
+  alertaSeguranca: string;
+  congregacaoOuEquipe: string;
+  coordenadorNome: string;
+  coordenadorTelefone: string;
+  kitMateriais: LimpezaKitItem[];
+  etapas: LimpezaEtapaItem[];
+  status: 'Pendente' | 'Em Andamento' | 'Concluída';
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LimpezaRondaSanitario {
+  id: string;
+  eventoId: string;
+  sanitarioNome: string; // WC Masculino, WC Feminino, WC PCD, Sanitário Pequeno, Vestiários
+  horaRonda: string;
+  responsavelNome: string;
+  reposicaoOk: boolean; // (1) Papel higiênico, papel toalha e sabonete
+  encanamentoSemVazamento: boolean; // (2) Sem vazamentos / entupimentos
+  semCriancasBrincando: boolean; // (3) Ordem / sem crianças brincando
+  lixoRetirado: boolean;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LimpezaEstoqueItem {
+  id: string;
+  eventoId: string;
+  produto: string;
+  unidade: string; // Rolos, Litros, Pacotes, Pares, Unidades
+  qtdInicial: number;
+  qtdUsada: number;
+  qtdFinal: number;
+  estoqueMinimo: number;
+  localArmazenamento: string;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VistoriaChecklistItem {
+  id: string;
+  texto: string;
+  concluido: boolean;
+}
+
+export interface ProblemaEncontradoItem {
+  id: string;
+  area: string;
+  descricao: string;
+  gravidade: 'Baixa' | 'Média' | 'Alta';
+  resolvido: boolean;
+}
+
+export interface VistoriaFinalRegistro {
+  id: string;
+  eventoId: string;
+  circuitoCongresso: string;
+  dataVistoria: string;
+  responsavelEvento: string;
+  plantonistaSA: string;
+  itensVistoria: VistoriaChecklistItem[]; // 18 itens oficiais Manual Guarapari p.19
+  formEventoEntregue: boolean;
+  formPerdidosEntregue: boolean;
+  formEstacionamentoEntregue: boolean;
+  formInspecaoEntregue: boolean;
+  formProblemasEntregue: boolean;
+  problemasEncontrados: ProblemaEncontradoItem[];
+  observacoesGerais: string;
+  updatedAt: string;
+}
+
+/* ============================================================================
+ * APP EMBUTIDO 6 — DEPARTAMENTO DE TRANSPORTE (SCT + CONGREGAÇÕES + CO-43)
+ * ============================================================================ */
+
+export interface OnibusCongregacaoTrecho {
+  id: string;
+  congregacaoId?: string;
+  congregacaoNome: string;
+  passageirosPrevistos: number;
+  horaSaida: string;
+  saidaInicial: string;
+  capitaoNome: string;
+  capitaoTelefone: string;
+  paradas: string[]; // 1ª..5ª parada durante o trajeto
+}
+
+export interface TransporteOnibus {
+  id: string;
+  eventoId: string;
+  numeroOnibus: string; // Ex.: "ÔNIBUS 1"
+  diaParte: string; // Ex.: "Sábado • Parte B", "Domingo • Parte A", "Congresso 3 Dias"
+  empresa: string;
+  crfOuAntt: string;
+  crfValidade: string;
+  placas: string;
+  motoristaNome: string;
+  motoristaTelefone: string;
+  capacidade: number; // Padrão 46 executivo
+  valorFretamento: number;
+  valorPassagemUnitario: number;
+  horarioRetornoPrevisto: string; // +1h após término
+  destinoLocal: string;
+  trechosCongregacoes: OnibusCongregacaoTrecho[];
+  // Checklist operacional do Capitão (Manual SCO + Carta ES-005B)
+  placaCongregacaoVisivel: boolean;
+  motoristaCondicoesOk: boolean;
+  vistoriaIdaOk: boolean;
+  vistoriaVoltaOk: boolean;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FaixaEtariaPassageiro = 'Adulto/Jovem' | 'Criança 6-12 (paga)' | 'Criança 0-5 (colo gratuito)';
+
+export interface TransportePassageiro {
+  id: string;
+  eventoId: string;
+  onibusId: string;
+  congregacaoId?: string;
+  congregacaoNome: string;
+  assentoNumero?: number;
+  nome: string;
+  documentoTipo: 'RG' | 'CPF' | 'Certidão' | 'CTPS';
+  documentoNumero: string;
+  faixaEtaria: FaixaEtariaPassageiro;
+  responsavelMenor12: string; // Obrigatório se menor de 12 anos desacompanhado dos pais
+  autorizacaoMenorOk: boolean;
+  dpaLembrado: boolean;
+  pagoReciboS24: boolean;
+  embarcouIda: boolean;
+  embarcouVolta: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransporteCarona {
+  id: string;
+  eventoId: string;
+  congregacaoId?: string;
+  congregacaoNome: string;
+  motoristaNome: string;
+  motoristaTelefone: string;
+  veiculoModelo: string;
+  vagasTotais: number;
+  vagasOcupadas: number;
+  passageirosNomes: string;
+  pontoSaida: string;
+  horaSaida: string;
+  rateioDespesas: boolean;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NotaQualidade4 = 'Excelente' | 'Boa' | 'Regular' | 'Má';
+export type NotaQualidadePessima = 'Excelente' | 'Boa' | 'Regular' | 'Péssima';
+
+export interface TransporteQualidadeRelatorio {
+  id: string;
+  eventoId: string;
+  onibusId?: string;
+  congregacaoNome: string;
+  empresa: string;
+  numeroOnibus: string;
+  placas: string;
+  capitaoNome: string;
+  capitaoTelefone: string;
+  motoristaNome: string;
+  dataRelatorio: string;
+  // 9 critérios oficiais SH-Relatório_de_controle_de_qualidade-T.docx
+  aparenciaMotorista: NotaQualidade4;
+  educacao: NotaQualidade4;
+  condicaoPneus: NotaQualidadePessima;
+  extintorDisponivel: boolean;
+  problemasHorario: boolean;
+  limpezaCarro: NotaQualidadePessima;
+  problemasEmbarque: boolean;
+  trafegouAcostamento: boolean;
+  velocidadePermitida: boolean; // true = Dentro do permitido | false = Acima do permitido
+  observacoesSugestoes: string;
+  enviadoCoordenadorSct: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StatusEquipamentoCO30 =
+  | 'Pedido Retirada (CO-31)'
+  | 'Em Uso no Depto'
+  | 'Devolvido ao Transporte'
+  | 'Devolvido ao Dono';
+
+export interface TransporteEquipamentoCO30 {
+  id: string;
+  eventoId: string;
+  numeroRegistro: number; // Sequencial CO-30
+  etiquetaCodigo: string; // Ex.: "10A", "10B" ou "12" (lote)
+  descricaoItem: string;
+  quantidade: number;
+  origemTipo: 'Emprestado (Irmão)' | 'Alugado (Empresa)' | 'Associação Jurídica';
+  donoNome: string;
+  donoTelefone: string;
+  enderecoDevolucao: string;
+  departamentoDestino: DepartamentoCongresso;
+  valorEstimado: number;
+  motoristaTransporte: string;
+  placaCaminhao: string;
+  status: StatusEquipamentoCO30;
+  dataRetirada: string;
+  dataDevolucao: string;
+  reciboAssinadoPor: string;
+  observacoes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ============================================================================
  * LOGS, CONFIGURAÇÃO, BANCO LOCAL & SINCRONIZAÇÃO MULTI-DISPOSITIVO
  * ============================================================================ */
 
@@ -528,6 +929,8 @@ export interface AppDatabase {
   tiposPersonalizados: string[];
   // Backbone compartilhado
   voluntarios: Voluntario[];
+  congregacoes: Congregacao[];
+  departamentosSetores: DepartamentoSetor[];
   conversas: ConversaMensagem[];
   // Módulo 2: Presidência do Congresso
   programaPartes: ProgramaParte[];
@@ -538,6 +941,22 @@ export interface AppDatabase {
   // Módulo 3: Resumo de A Sentinela
   sentinelaEstudos: SentinelaEstudo[];
   sentinelaComentarios: SentinelaComentario[];
+  // Módulo 4: Indicadores & Estacionamento
+  indicadoresEscala: IndicadorEscalaSlot[];
+  contagensAssistencia: ContagemAssistencia[];
+  estacionamentoOcorrencias: EstacionamentoOcorrencia[];
+  estacionamentoStatus: EstacionamentoStatusOperacional[];
+  // Módulo 5: Limpeza
+  limpezaFichas: LimpezaFichaExecucao[];
+  limpezaRondas: LimpezaRondaSanitario[];
+  limpezaEstoque: LimpezaEstoqueItem[];
+  vistoriasFinais: VistoriaFinalRegistro[];
+  // Módulo 6: Transporte (SCT + Equipamentos CO-43)
+  transporteOnibus: TransporteOnibus[];
+  transportePassageiros: TransportePassageiro[];
+  transporteCaronas: TransporteCarona[];
+  transporteQualidade: TransporteQualidadeRelatorio[];
+  transporteEquipamentos: TransporteEquipamentoCO30[];
   // Auditoria de Sync
   syncHistory: SyncLogEntry[];
 }
@@ -563,6 +982,22 @@ export interface SyncBundle {
   referencias?: DocumentoReferencia[];
   sentinelaEstudos?: SentinelaEstudo[];
   sentinelaComentarios?: SentinelaComentario[];
+  // Campos opcionais (v3) mantendo 100% compatibilidade com v1/v2
+  congregacoes?: Congregacao[];
+  departamentosSetores?: DepartamentoSetor[];
+  indicadoresEscala?: IndicadorEscalaSlot[];
+  contagensAssistencia?: ContagemAssistencia[];
+  estacionamentoOcorrencias?: EstacionamentoOcorrencia[];
+  estacionamentoStatus?: EstacionamentoStatusOperacional[];
+  limpezaFichas?: LimpezaFichaExecucao[];
+  limpezaRondas?: LimpezaRondaSanitario[];
+  limpezaEstoque?: LimpezaEstoqueItem[];
+  vistoriasFinais?: VistoriaFinalRegistro[];
+  transporteOnibus?: TransporteOnibus[];
+  transportePassageiros?: TransportePassageiro[];
+  transporteCaronas?: TransporteCarona[];
+  transporteQualidade?: TransporteQualidadeRelatorio[];
+  transporteEquipamentos?: TransporteEquipamentoCO30[];
 }
 
 export type EstrategiaColisaoEtiqueta = 'renumerar' | 'prefixo_dispositivo' | 'manter';
@@ -591,7 +1026,7 @@ export interface MergePreview {
   colisoesEtiqueta: ColisaoEtiquetaPreview[];
   novosProcurados: ItemProcurado[];
   novosRelatorios: RelatorioFinal[];
-  // Contadores dos apps embutidos (Presidência + Sentinela + Equipe)
+  // Contadores dos apps embutidos (Presidência + Sentinela + Indicadores + Limpeza + Transporte + Equipe)
   novosVoluntarios: number;
   novasPartesPrograma: number;
   partesAtualizadas: number;
@@ -602,6 +1037,17 @@ export interface MergePreview {
   novosComentariosSentinela: number;
   comentariosAtualizados: number;
   novasConversas: number;
+  novasCongregacoes: number;
+  novosSetoresDepto: number;
+  novosSlotsIndicadores: number;
+  novasContagens: number;
+  novasOcorrenciasEstacionamento: number;
+  novasFichasLimpeza: number;
+  novasRondasLimpeza: number;
+  novosOnibus: number;
+  novosPassageiros: number;
+  novosRelatoriosQualidade: number;
+  novosEquipamentosCO30: number;
 }
 
 export type NavTab =
@@ -622,6 +1068,20 @@ export type NavTab =
   | 'sentinela_palco'
   | 'sentinela_imagens'
   | 'sentinela_audio'
+  // App 4: Indicadores & Estacionamento
+  | 'indicadores_mapa'
+  | 'indicadores_escala'
+  | 'indicadores_contagem'
+  | 'indicadores_estacionamento'
+  // App 5: Limpeza
+  | 'limpeza_fichas'
+  | 'limpeza_rondas'
+  | 'limpeza_vistoria'
+  // App 6: Transporte (SCT + Congregações + CO-43)
+  | 'transporte_congregacoes'
+  | 'transporte_onibus'
+  | 'transporte_qualidade'
+  | 'transporte_equipamentos'
   // Ferramentas Compartilhadas
   | 'equipe'
   | 'sincronizar'

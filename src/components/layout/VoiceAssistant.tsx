@@ -77,9 +77,20 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
             sentinela_palco: 'Resumo de A Sentinela — Palco e Galeria',
             sentinela_imagens: 'Resumo de A Sentinela — Imagens a Exibir',
             sentinela_audio: 'Resumo de A Sentinela — Áudio Completo',
-            equipe: 'Equipe e Voluntários',
+            indicadores_mapa: 'Indicadores — Mapa Operacional de Guarapari',
+            indicadores_escala: 'Indicadores — Escala de 21 Postos e 6 Turnos',
+            indicadores_contagem: 'Contagem da Assistência (CO-24)',
+            indicadores_estacionamento: 'Estacionamento (CO-65) e Emergências',
+            limpeza_fichas: 'Limpeza — 9 Fichas Oficiais de Guarapari',
+            limpeza_rondas: 'Limpeza — Rondas de Sanitários e Estoque',
+            limpeza_vistoria: 'Vistoria Final após o Evento (18 Itens)',
+            transporte_congregacoes: 'Transporte SCT — Congregações e Caronas',
+            transporte_onibus: 'Transporte SCT — Ônibus e Planilha de Assentos',
+            transporte_qualidade: 'Transporte — Controle de Qualidade e Direção Segura',
+            transporte_equipamentos: 'Transporte de Equipamentos (CO-43 / CO-30)',
+            equipe: 'Equipe, Voluntários e Setores',
             sincronizar: 'Exportar, Importar e Mesclar',
-            arquitetura: 'Arquitetura MER e UML',
+            arquitetura: 'Arquitetura MER e UML v3',
           };
           setActiveTab(action.tab);
           feedback = `Abrindo ${labels[action.tab]}.`;
@@ -152,6 +163,40 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
             feedback = `Resumo de A Sentinela: ${coms.length} comentários na ordem de entrada, ${ensaiosOk} com ensaio no palco concluído.`;
             break;
           }
+          if (activeSuite === 'indicadores') {
+            const slots = activeEvento
+              ? db.indicadoresEscala.filter((s) => s.eventoId === activeEvento.id)
+              : db.indicadoresEscala;
+            const cobertos = slots.filter((s) => s.indicadorNome.trim().length > 0).length;
+            const abertas = (activeEvento
+              ? db.estacionamentoOcorrencias.filter((o) => o.eventoId === activeEvento.id)
+              : db.estacionamentoOcorrencias
+            ).filter((o) => o.status === 'Aberta').length;
+            feedback = `Indicadores e Estacionamento: ${cobertos} de ${slots.length} turnos cobertos, e ${abertas} ocorrências abertas.`;
+            break;
+          }
+          if (activeSuite === 'limpeza') {
+            const fichas = activeEvento
+              ? db.limpezaFichas.filter((f) => f.eventoId === activeEvento.id)
+              : db.limpezaFichas;
+            const concl = fichas.filter((f) => f.status === 'Concluída').length;
+            feedback = `Departamento de Limpeza: ${concl} de ${fichas.length} fichas concluídas e ${
+              activeEvento
+                ? db.limpezaRondas.filter((r) => r.eventoId === activeEvento.id).length
+                : db.limpezaRondas.length
+            } rondas de sanitários registradas.`;
+            break;
+          }
+          if (activeSuite === 'transporte') {
+            const congs = activeEvento
+              ? db.congregacoes.filter((c) => c.eventoId === activeEvento.id)
+              : db.congregacoes;
+            const buses = activeEvento
+              ? db.transporteOnibus.filter((b) => b.eventoId === activeEvento.id)
+              : db.transporteOnibus;
+            feedback = `Departamento de Transporte SCT: ${congs.length} congregações vinculadas e ${buses.length} ônibus fretados cadastrados.`;
+            break;
+          }
           const evtItems = activeEvento ? db.itens.filter((i) => i.eventoId === activeEvento.id) : db.itens;
           const guardados = evtItems.filter((i) => i.status === 'Ainda Guardado' || i.status === 'Em Conferência').length;
           const entregues = evtItems.filter((i) => i.status === 'Já Entregue').length;
@@ -203,11 +248,17 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
       activeSuite,
       closeNewItemModal,
       db.config.vozFeedbackFalado,
+      db.congregacoes,
+      db.estacionamentoOcorrencias,
       db.guiaAV,
+      db.indicadoresEscala,
       db.itens,
+      db.limpezaFichas,
+      db.limpezaRondas,
       db.programaPartes,
       db.sentinelaComentarios,
       db.tiposPersonalizados,
+      db.transporteOnibus,
       faltamDia1Count,
       newItemModal.open,
       notify,
@@ -399,7 +450,13 @@ export const VoiceAssistant: React.FC<VoiceAssistantProps> = ({
                 ? ['Abrir presidência', 'Abrir programa', 'Abrir demonstrações', 'Abrir guia áudio e vídeo', 'Ler resumo']
                 : activeSuite === 'sentinela'
                   ? ['Abrir sentinela', 'Abrir palco', 'Abrir imagens', 'Abrir áudio completo', 'Ler resumo']
-                  : ['Novo item', 'Abrir guarda-volumes', 'Abrir presidência', 'Abrir sentinela', 'Ler resumo']
+                  : activeSuite === 'indicadores'
+                    ? ['Abrir indicadores', 'Abrir escala indicadores', 'Abrir contagem assistência', 'Abrir estacionamento', 'Ler resumo']
+                    : activeSuite === 'limpeza'
+                      ? ['Abrir limpeza', 'Abrir rondas banheiros', 'Abrir vistoria final', 'Novo item', 'Ler resumo']
+                      : activeSuite === 'transporte'
+                        ? ['Abrir transporte', 'Abrir ônibus', 'Abrir qualidade transporte', 'Abrir equipamentos transporte', 'Ler resumo']
+                        : ['Novo item', 'Abrir indicadores', 'Abrir limpeza', 'Abrir transporte', 'Ler resumo']
               ).map((chip) => (
                 <button
                   key={chip}

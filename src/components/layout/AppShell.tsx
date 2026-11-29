@@ -3,9 +3,14 @@ import {
   Archive,
   Bell,
   BookOpen,
+  Bus,
   CalendarClock,
   CalendarDays,
+  Car,
+  ClipboardCheck,
+  ClipboardList,
   Contrast,
+  Droplets,
   FileText,
   Film,
   GitMerge,
@@ -13,12 +18,16 @@ import {
   Headphones,
   Image as ImageIcon,
   ListOrdered,
+  MapPin,
   Mic2,
   Network,
   PackageSearch,
   Plus,
   Radio,
   SearchCheck,
+  ShieldCheck,
+  Sparkles,
+  Truck,
   Type,
   Users,
   X,
@@ -59,6 +68,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     procuradosAbertosCount,
     faltamDia1Count,
     sentinelaPendentesCount,
+    indicadoresAlertasCount,
+    limpezaPendentesCount,
+    transportePendenciasCount,
   } = useAppStore();
 
   const suiteTabs: Record<AppSuiteMode, NavEntry[]> = {
@@ -109,29 +121,100 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       },
       { id: 'sentinela_imagens', label: 'Imagens a Exibir', shortLabel: 'Imagens', icon: ImageIcon, mobilePrimary: true },
       { id: 'sentinela_audio', label: 'Áudio Completo', shortLabel: 'Áudio', icon: Headphones, mobilePrimary: true },
-      { id: 'equipe', label: 'Equipe / Cadastro', shortLabel: 'Equipe', icon: Mic2, mobilePrimary: true },
+      { id: 'equipe', label: 'Equipe / Setores', shortLabel: 'Equipe', icon: Mic2, mobilePrimary: true },
+    ],
+    indicadores: [
+      { id: 'indicadores_mapa', label: 'Mapa Guarapari', shortLabel: 'Mapa', icon: MapPin, mobilePrimary: true },
+      {
+        id: 'indicadores_escala',
+        label: 'Escala (21 Postos)',
+        shortLabel: 'Escala',
+        icon: ClipboardList,
+        mobilePrimary: true,
+      },
+      { id: 'indicadores_contagem', label: 'Contagem (CO-24)', shortLabel: 'CO-24', icon: Users, mobilePrimary: true },
+      {
+        id: 'indicadores_estacionamento',
+        label: 'Estacionamento (CO-65)',
+        shortLabel: 'Estac.',
+        icon: Car,
+        badge: indicadoresAlertasCount,
+        mobilePrimary: true,
+      },
+      { id: 'equipe', label: 'Equipe / Setores', shortLabel: 'Equipe', icon: ShieldCheck, mobilePrimary: true },
+    ],
+    limpeza: [
+      { id: 'limpeza_fichas', label: '9 Fichas Guarapari', shortLabel: 'Fichas', icon: Sparkles, mobilePrimary: true },
+      {
+        id: 'limpeza_rondas',
+        label: 'Rondas & Estoque',
+        shortLabel: 'Rondas',
+        icon: Droplets,
+        badge: limpezaPendentesCount,
+        mobilePrimary: true,
+      },
+      {
+        id: 'limpeza_vistoria',
+        label: 'Vistoria Final (18)',
+        shortLabel: 'Vistoria',
+        icon: ClipboardCheck,
+        mobilePrimary: true,
+      },
+      { id: 'equipe', label: 'Equipe / Setores', shortLabel: 'Equipe', icon: Users, mobilePrimary: true },
+    ],
+    transporte: [
+      {
+        id: 'transporte_congregacoes',
+        label: 'Congregações & Caronas',
+        shortLabel: 'Congreg.',
+        icon: Users,
+        badge: transportePendenciasCount,
+        mobilePrimary: true,
+      },
+      {
+        id: 'transporte_onibus',
+        label: 'Ônibus & Assentos',
+        shortLabel: 'Ônibus',
+        icon: Bus,
+        mobilePrimary: true,
+      },
+      {
+        id: 'transporte_qualidade',
+        label: 'Qualidade & Segurança',
+        shortLabel: 'Qualid.',
+        icon: ClipboardCheck,
+        mobilePrimary: true,
+      },
+      {
+        id: 'transporte_equipamentos',
+        label: 'Equipamentos (CO-43)',
+        shortLabel: 'CO-43',
+        icon: Truck,
+        mobilePrimary: true,
+      },
+      { id: 'equipe', label: 'Equipe / Setores', shortLabel: 'Equipe', icon: ShieldCheck, mobilePrimary: true },
     ],
   };
 
   const sharedTabs: NavEntry[] = [
     { id: 'evento', label: 'Eventos (Base)', shortLabel: 'Evento', icon: CalendarDays },
-    { id: 'equipe', label: 'Equipe & Voluntários', shortLabel: 'Equipe', icon: Users },
+    { id: 'equipe', label: 'Equipe & Setores', shortLabel: 'Equipe', icon: Users },
     { id: 'sincronizar', label: 'Exportar / Mesclar', shortLabel: 'Sync', icon: GitMerge },
-    { id: 'arquitetura', label: 'MER + UML', shortLabel: 'MER/UML', icon: Network },
+    { id: 'arquitetura', label: 'MER + UML v3', shortLabel: 'MER/UML', icon: Network },
   ];
 
   const currentSuiteNav = suiteTabs[activeSuite];
 
   const suiteMeta: Record<AppSuiteMode, { title: string; subtitle: string; badge?: number; icon: React.FC<{ className?: string }> }> = {
     achados: {
-      title: 'Achados & Guarda-Vol.',
+      title: 'Achados & GV',
       subtitle: 'Perdidos e Achados',
       badge: retidosCount > 0 ? retidosCount : undefined,
       icon: PackageSearch,
     },
     presidencia: {
       title: 'Presidência',
-      subtitle: 'Congresso • Programa & A/V',
+      subtitle: 'Programa & Guia A/V',
       badge: faltamDia1Count > 0 ? faltamDia1Count : undefined,
       icon: Mic2,
     },
@@ -140,6 +223,24 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       subtitle: 'Resumo • Palco & Ordem',
       badge: sentinelaPendentesCount > 0 ? sentinelaPendentesCount : undefined,
       icon: BookOpen,
+    },
+    indicadores: {
+      title: 'Indicadores',
+      subtitle: 'Mapa • CO-24 • CO-65',
+      badge: indicadoresAlertasCount > 0 ? indicadoresAlertasCount : undefined,
+      icon: ShieldCheck,
+    },
+    limpeza: {
+      title: 'Limpeza',
+      subtitle: '9 Fichas • Vistoria 18',
+      badge: limpezaPendentesCount > 0 ? limpezaPendentesCount : undefined,
+      icon: Sparkles,
+    },
+    transporte: {
+      title: 'Transporte (SCT)',
+      subtitle: 'Congreg. • Ônibus • CO-43',
+      badge: transportePendenciasCount > 0 ? transportePendenciasCount : undefined,
+      icon: Bus,
     },
   };
 
@@ -243,9 +344,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </div>
           </div>
 
-          {/* SELETOR DOS 3 APPS EMBUTIDOS (Achados | Presidência | Resumo de A Sentinela) */}
+          {/* SELETOR DOS 6 APPS EMBUTIDOS */}
           <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Apps embutidos">
-            {(['achados', 'presidencia', 'sentinela'] as AppSuiteMode[]).map((mode) => {
+            {(['achados', 'presidencia', 'sentinela', 'indicadores', 'limpeza', 'transporte'] as AppSuiteMode[]).map((mode) => {
               const meta = suiteMeta[mode];
               const Icon = meta.icon;
               const isSelected = activeSuite === mode;

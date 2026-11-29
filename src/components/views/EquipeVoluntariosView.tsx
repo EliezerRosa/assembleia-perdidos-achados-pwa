@@ -30,14 +30,72 @@ import type {
 import { VoiceInput } from '../common/VoiceInput';
 
 export const EquipeVoluntariosView: React.FC = () => {
-  const { db, activeEvento, createVoluntario, updateVoluntario, deleteVoluntario, notify } = useAppStore();
+  const {
+    db,
+    activeEvento,
+    createVoluntario,
+    updateVoluntario,
+    deleteVoluntario,
+    createDepartamentoSetor,
+    deleteDepartamentoSetor,
+    notify,
+  } = useAppStore();
 
+  const [subTab, setSubTab] = useState<'voluntarios' | 'setores'>('voluntarios');
   const [search, setSearch] = useState('');
   const [deptoFilter, setDeptoFilter] = useState<DepartamentoCongresso | 'TODOS'>('TODOS');
   const [onlySentinela, setOnlySentinela] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Voluntario | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Form Novo Setor de Departamento (Auto-numerado como no Glide Setores)
+  const [showNewSetor, setShowNewSetor] = useState(false);
+  const [sDepto, setSDepto] = useState<DepartamentoCongresso>('Indicadores');
+  const [sNome, setSNome] = useState('');
+  const [sDesc, setSDesc] = useState('');
+  const [sSup, setSSup] = useState('');
+  const [sHc, setSHc] = useState('');
+  const [sCap, setSCap] = useState('');
+  const [sVols, setSVols] = useState('');
+  const [sAlvo, setSAlvo] = useState(8);
+
+  const setores = useMemo(() => {
+    const base = activeEvento
+      ? db.departamentosSetores.filter((s) => s.eventoId === activeEvento.id)
+      : db.departamentosSetores;
+    return base.filter((s) => deptoFilter === 'TODOS' || s.departamento === deptoFilter);
+  }, [db.departamentosSetores, activeEvento, deptoFilter]);
+
+  const handleSaveSetor = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeEvento || !sNome.trim()) {
+      notify('Selecione um evento e informe o nome do setor.', 'warning');
+      return;
+    }
+    createDepartamentoSetor({
+      eventoId: activeEvento.id,
+      departamento: sDepto,
+      nome: sNome.trim(),
+      descricao: sDesc.trim(),
+      corHex: '#1e3a5f',
+      supervisorNome: sSup.trim(),
+      homemChaveNome: sHc.trim(),
+      capitaoNome: sCap.trim(),
+      voluntariosNomes: sVols
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+      capacidadeAlvo: sAlvo,
+    });
+    setSNome('');
+    setSDesc('');
+    setSSup('');
+    setSHc('');
+    setSCap('');
+    setSVols('');
+    setShowNewSetor(false);
+  };
 
   const voluntarios = useMemo(() => {
     const base = activeEvento ? db.voluntarios.filter((v) => v.eventoId === activeEvento.id) : db.voluntarios;
@@ -154,21 +212,164 @@ export const EquipeVoluntariosView: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Equipe, Oradores & Voluntários</h2>
+          <h2 className="text-xl font-extrabold text-slate-900">Equipe, Voluntários & Setores dos Departamentos</h2>
           <p className="text-xs text-slate-500">
-            Cadastro compartilhado que alimenta <strong>Presidência</strong>, <strong>Demonstrações</strong> e{' '}
-            <strong>Resumo de A Sentinela</strong> (com foto para a Galeria de Palco).
+            Base única compartilhada pelos <strong>6 Apps Embutidos</strong> + setores auto-numerados (
+            <em>Homem-Chave • Capitão • Voluntários</em>, padrão Glide).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-[#1e3a5f] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#142944]"
-        >
-          <Plus className="h-4 w-4 text-amber-300" />
-          Novo Voluntário
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setSubTab('voluntarios')}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                subTab === 'voluntarios' ? 'bg-[#1e3a5f] text-white' : 'text-slate-600'
+              }`}
+            >
+              Voluntários ({voluntarios.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('setores')}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                subTab === 'setores' ? 'bg-[#1e3a5f] text-white' : 'text-slate-600'
+              }`}
+            >
+              Departamentos & Setores ({setores.length})
+            </button>
+          </div>
+          {subTab === 'voluntarios' ? (
+            <button
+              type="button"
+              onClick={openNew}
+              className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-[#1e3a5f] px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-[#142944]"
+            >
+              <Plus className="h-4 w-4 text-amber-300" />
+              Novo Voluntário
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowNewSetor((v) => !v)}
+              className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-teal-800"
+            >
+              <Plus className="h-4 w-4 text-amber-300" />
+              Novo Setor
+            </button>
+          )}
+        </div>
       </div>
+
+      {subTab === 'setores' ? (
+        <div className="space-y-4">
+          {showNewSetor && (
+            <form onSubmit={handleSaveSetor} className="hc-card grid gap-3 rounded-2xl border border-teal-300 bg-teal-50/40 p-4 text-xs sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block font-bold uppercase text-slate-600">Departamento</label>
+                <select
+                  value={sDepto}
+                  onChange={(e) => setSDepto(e.target.value as DepartamentoCongresso)}
+                  className="min-h-[38px] w-full rounded-xl border bg-white px-2.5 font-bold"
+                >
+                  {DEPARTAMENTOS_CONGRESSO.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <VoiceInput label="Nome do Setor *" value={sNome} onChange={setSNome} placeholder="Ex.: Setor Auditório Sul" required />
+              <VoiceInput label="Descrição" value={sDesc} onChange={setSDesc} />
+              <VoiceInput label="Supervisor" value={sSup} onChange={setSSup} />
+              <VoiceInput label="Homem-Chave" value={sHc} onChange={setSHc} />
+              <VoiceInput label="Capitão" value={sCap} onChange={setSCap} />
+              <div className="sm:col-span-2">
+                <VoiceInput
+                  label="Voluntários do Setor (separados por vírgula)"
+                  value={sVols}
+                  onChange={setSVols}
+                  placeholder="Ex.: Irmão A, Irmão B, Irmão C"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-bold uppercase text-slate-600">Meta de Voluntários</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={sAlvo}
+                  onChange={(e) => setSAlvo(Number(e.target.value) || 1)}
+                  className="min-h-[40px] w-full rounded-xl border bg-white px-3"
+                />
+              </div>
+              <div className="flex justify-end gap-2 sm:col-span-3">
+                <button type="button" onClick={() => setShowNewSetor(false)} className="rounded-xl border bg-white px-3 py-1.5 font-bold">
+                  Cancelar
+                </button>
+                <button type="submit" className="rounded-xl bg-teal-700 px-4 py-1.5 font-extrabold text-white">
+                  Criar Setor Auto-Numerado
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {setores.map((s) => {
+              const totalPessoas =
+                s.voluntariosNomes.length + (s.homemChaveNome ? 1 : 0) + (s.capitaoNome ? 1 : 0);
+              const comEquipe = totalPessoas > 0;
+              return (
+                <div key={s.id} className="hc-card rounded-2xl border border-slate-200 bg-white p-4 text-xs shadow-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="rounded bg-[#1e3a5f] px-2 py-0.5 text-[10px] font-black text-white">
+                        {s.departamento} • Setor {s.numero}
+                      </span>
+                      <h3 className="mt-1 text-sm font-extrabold text-slate-900">{s.nome}</h3>
+                    </div>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                        comEquipe ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {comEquipe ? `Com Equipe (${totalPessoas}/${s.capacidadeAlvo})` : 'Sem Equipe'}
+                    </span>
+                  </div>
+                  {s.descricao && <p className="mt-1 text-slate-600">{s.descricao}</p>}
+                  <div className="mt-2.5 space-y-1 border-t border-slate-100 pt-2 text-[11px]">
+                    <p>
+                      <strong>Supervisão:</strong> {s.supervisorNome || '—'}
+                    </p>
+                    <p>
+                      <strong>Homem-Chave:</strong> {s.homemChaveNome || '—'} • <strong>Capitão:</strong>{' '}
+                      {s.capitaoNome || '—'}
+                    </p>
+                    <p>
+                      <strong>Equipe ({s.voluntariosNomes.length}):</strong>{' '}
+                      {s.voluntariosNomes.length > 0 ? s.voluntariosNomes.join(', ') : 'Nenhum voluntário alocado'}
+                    </p>
+                  </div>
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => window.confirm(`Remover "${s.nome}"?`) && deleteDepartamentoSetor(s.id)}
+                      className="rounded-lg bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {setores.length === 0 && (
+              <div className="hc-card rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500 md:col-span-3">
+                Nenhum setor cadastrado. Clique em <strong>"Novo Setor"</strong> para estruturar as equipes dos 15 departamentos.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* Filtros */}
       <div className="hc-card flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3">
@@ -282,6 +483,8 @@ export const EquipeVoluntariosView: React.FC = () => {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Modal Cadastro */}

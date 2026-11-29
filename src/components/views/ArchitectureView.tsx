@@ -11,98 +11,98 @@ interface DiagramSpec {
 const DIAGRAMS: DiagramSpec[] = [
   {
     id: 'mer',
-    title: '1. MER Completo (3 Apps Embutidos)',
-    subtitle: '17 entidades: Achados & Guarda-Volumes + Presidência do Congresso + Resumo de A Sentinela + Equipe.',
+    title: '1. MER Completo v3 (6 Apps • 29 Entidades)',
+    subtitle: 'Achados + Presidência + Sentinela + Indicadores/Estac. + Limpeza + Transporte (SCT/CO-43) + Congregações/Setores.',
     code: `erDiagram
     EVENTO ||--o{ ITEM : "achados (1:N)"
     EVENTO ||--o{ ITEM_PROCURADO : "procurados (1:N)"
     EVENTO ||--o| RELATORIO_FINAL : "relatorio (1:1)"
     ITEM ||--|{ RASTREIO_EVENTO : "rastreio (1:N)"
     ITEM }o--o{ ITEM_PROCURADO : "match (N:M)"
-    TIPO_ITEM_CATALOGO ||--o{ ITEM : "classifica (1:N)"
 
     EVENTO ||--o{ VOLUNTARIO : "equipe (1:N)"
+    EVENTO ||--o{ CONGREGACAO : "congregacoes (1:N)"
+    EVENTO ||--o{ DEPARTAMENTO_SETOR : "setores_glide (1:N)"
     EVENTO ||--o{ PROGRAMA_PARTE : "programa (1:N)"
     EVENTO ||--o{ LEMBRETE_AGENDA : "agenda_rbac (1:N)"
     EVENTO ||--o{ DOCUMENTO_REFERENCIA : "docs (1:N)"
     EVENTO ||--o{ SENTINELA_ESTUDO : "sentinela (1:N)"
     EVENTO ||--o{ CONVERSA_MENSAGEM : "chat (1:N)"
 
-    VOLUNTARIO ||--o{ PROGRAMA_PARTE : "orador/sub (1:N)"
-    VOLUNTARIO ||--o{ PARTICIPACAO_PROGRAMA : "demos (1:N)"
-    VOLUNTARIO ||--o{ SENTINELA_COMENTARIO : "comentarista/sub (1:N)"
-
-    PROGRAMA_PARTE ||--o{ PARTICIPACAO_PROGRAMA : "participantes (1:N)"
+    PROGRAMA_PARTE ||--o{ PARTICIPACAO_PROGRAMA : "demos (1:N)"
     PROGRAMA_PARTE ||--o{ GUIA_AUDIO_VIDEO : "dicas_play (1:N)"
     SENTINELA_ESTUDO ||--o{ SENTINELA_COMENTARIO : "ordem_cascata (1:N)"
+
+    EVENTO ||--o{ INDICADOR_ESCALA : "21_postos_x_6_turnos (1:N)"
+    EVENTO ||--o{ CONTAGEM_ASSISTENCIA : "cartao_CO24 (1:N)"
+    EVENTO ||--o{ ESTACIONAMENTO_OCORRENCIA : "ocorrencias_CO65 (1:N)"
+    EVENTO ||--o| ESTACIONAMENTO_STATUS : "operacao_patio (1:1)"
+
+    EVENTO ||--o{ LIMPEZA_FICHA : "9_fichas_guarapari (1:N)"
+    EVENTO ||--o{ LIMPEZA_RONDA : "rondas_sanitarios (1:N)"
+    EVENTO ||--o{ LIMPEZA_ESTOQUE : "estoque_trancado (1:N)"
+    EVENTO ||--o| VISTORIA_FINAL : "vistoria_18_itens (1:1)"
+
+    EVENTO ||--o{ TRANSPORTE_ONIBUS : "onibus_SCT (1:N)"
+    EVENTO ||--o{ TRANSPORTE_CARONA : "caronas (1:N)"
+    EVENTO ||--o{ TRANSPORTE_QUALIDADE : "controle_qualidade (1:N)"
+    EVENTO ||--o{ TRANSPORTE_EQUIPAMENTO_CO30 : "equipamentos_CO43 (1:N)"
+    TRANSPORTE_ONIBUS ||--o{ TRANSPORTE_PASSAGEIRO : "SH_planilha_63_assentos (1:N)"
+    CONGREGACAO ||--o{ TRANSPORTE_PASSAGEIRO : "vincula (1:N)"
+    CONGREGACAO ||--o{ TRANSPORTE_CARONA : "organiza (1:N)"
     CONFIG_DISPOSITIVO ||--o{ SYNC_LOG : "audita (1:N)"
 
-    EVENTO {
-      string id PK "fk_id_Eventos"
-      string tipo "Assembleia | Congresso"
-      string codigo "CO-ES005 | ES-005.27.1"
-      string status "ativo | encerrado"
-    }
-    VOLUNTARIO {
-      string id PK "vol_*"
+    CONGREGACAO {
+      string id PK "cng_*"
       string nome
-      string departamento "15 departamentos"
-      string funcaoSetor "Presidente|Sup.Prog|Capitao|Vol"
-      boolean habilitadoSentinela
-      boolean habilitadoDemos
+      string circuito
+      string coordenadorTransporteNome
+      int vagasReservadasOnibus
+      string comprovanteStatus "Pendente|Enviado|Auditado"
+      string setorLimpezaDesignado
     }
-    PROGRAMA_PARTE {
-      string id PK "prg_*"
-      string dia "Sexta | Sabado | Domingo"
-      datetime dataHoraInicioProgramada
-      int tempoProgramadoMin
-      string tipo "14 tipos"
-      string formato "Ao Vivo | Video | Audio"
-      json substitutos "1o, 2o e 3o"
-      boolean checkInDia1
-      boolean checkIn30MinDia
-      boolean checkIn30MinPalco
-      boolean ensaioPalcoFeito
-      string modoCronometro "parado|ao_vivo|ensaio_pessoal|concluido"
+    INDICADOR_ESCALA {
+      string id PK "ind_*"
+      string postoCodigo "SET-A..J | ENT-01..06 | PALCO | BATISMO"
+      string turno "4 turnos + 2 sub-turnos intervalo"
+      boolean checkInPresente
+      boolean crachaEntregue "CO-19a"
     }
-    PARTICIPACAO_PROGRAMA {
-      string id PK "prt_*"
-      string programaParteId FK
-      string tipoParticipacao "Experiencias|Demo|Encenacao|Entrevista"
-      boolean ensaioConfirmado
+    CONTAGEM_ASSISTENCIA {
+      string id PK "cnt_*"
+      string diaLabel
+      string sessao "Manha | Tarde"
+      json setores "10..15 setores CO-24"
+      int streamingAssistencia "CO-1 p.17"
     }
-    GUIA_AUDIO_VIDEO {
-      string id PK "gav_*"
-      string programaParteId FK
-      int secaoSequencia
-      string midiaTipo "Video|Audio|Imagem|Slide"
-      string dicaPlay "Deixa exata operador"
-      boolean executado "Ativar Play"
+    LIMPEZA_FICHA {
+      string id PK "lmp_*"
+      string fichaCodigo "9 fichas Guarapari Marco-26"
+      string corPanoPrincipal "Azul | Laranja | Vermelho | Misto"
+      json kitMateriais "Retirado / Devolvido"
+      string status "Pendente | Em Andamento | Concluida"
     }
-    SENTINELA_ESTUDO {
-      string id PK "snt_*"
-      string tituloArtigo
-      string horaInicio "Base cascata 10:30"
-      int duracaoPrevistaMin
+    VISTORIA_FINAL {
+      string id PK "vst_*"
+      json itensVistoria "18 itens oficiais pag 19"
+      boolean formPerdidosEntregue
+      boolean formEstacionamentoEntregue
+      json problemasEncontrados "pag 20"
     }
-    SENTINELA_COMENTARIO {
-      string id PK "scm_*"
-      string estudoId FK
-      int ordenacao "1..N cascata"
-      int tempoSegundos "30s padrao"
-      string posicaoPalco "ESQUERDA | DIREITA | TRIBUNA"
-      boolean presenteDia1
-      boolean ensaioPalcoFeito
-      boolean jaFeito
-      text imagemRelacionada "EXIBIR esta imagem"
-      json backupSnapshot "Salvar/Recuperar"
+    TRANSPORTE_ONIBUS {
+      string id PK "bus_*"
+      string numeroOnibus
+      string crfOuAntt "CRF Estadual / ANTT"
+      int capacidade "46 executivo"
+      json trechosCongregacoes "Compartilhado 2-3 congs + paradas"
     }
-    ITEM {
-      string id PK
-      int etiqueta
-      int formPagina "15 linhas/pag"
-      string valor "Baixo..Precioso"
-      string status "Guardado|Conf|Entregue|DESPACHADO"
+    TRANSPORTE_PASSAGEIRO {
+      string id PK "pas_*"
+      string onibusId FK
+      string nome
+      string documentoNumero "RG | CPF | Certidao"
+      string faixaEtaria "Adulto | 6-12 | 0-5 colo"
+      boolean pagoReciboS24
     }`,
   },
   {
@@ -187,86 +187,113 @@ const DIAGRAMS: DiagramSpec[] = [
   },
   {
     id: 'classes',
-    title: '6. UML — Classes (Domínio & 8 Serviços Puros)',
-    subtitle: 'Separação limpa entre AppDatabase v2 e serviços puros testados via Vitest.',
+    title: '6. UML — Classes (Domínio v3 & 11 Serviços Puros)',
+    subtitle: 'Separação limpa entre AppDatabase v3 (29 entidades) e 11 serviços puros testados via Vitest.',
     code: `classDiagram
     class AppDatabase {
-      +number schemaVersion = 2
+      +number schemaVersion = 3
       +Evento[] eventos
-      +Item[] itens
+      +Congregacao[] congregacoes
+      +DepartamentoSetor[] departamentosSetores
       +Voluntario[] voluntarios
+      +Item[] itens
       +ProgramaParte[] programaPartes
-      +ParticipacaoPrograma[] participacoes
-      +GuiaAudioVideo[] guiaAV
-      +LembreteAgenda[] lembretes
-      +SentinelaEstudo[] sentinelaEstudos
       +SentinelaComentario[] sentinelaComentarios
-      +ConversaMensagem[] conversas
+      +IndicadorEscalaSlot[] indicadoresEscala
+      +ContagemAssistencia[] contagensAssistencia
+      +LimpezaFichaExecucao[] limpezaFichas
+      +VistoriaFinalRegistro[] vistoriasFinais
+      +TransporteOnibus[] transporteOnibus
+      +TransportePassageiro[] transportePassageiros
+      +TransporteQualidadeRelatorio[] transporteQualidade
+      +TransporteEquipamentoCO30[] transporteEquipamentos
+    }
+    class IndicadoresService {
+      +buildDefaultGuarapariSchedule()
+      +buildDefaultCO24Setores()
+      +computeContagemResumo()
+      +computeIndicadoresKpis()
+    }
+    class LimpezaService {
+      +buildDefaultGuarapariCleaningCards()
+      +buildDefaultVistoriaFinal()
+      +computeEstoqueSaldo()
+      +computeLimpezaKpis()
+    }
+    class TransporteService {
+      +computeOnibusOcupacao()
+      +evaluateQualidadeRelatorio()
+      +computeTransporteAuditoria()
+      +buildSctAnuncioCongregacaoTexto()
+      +buildNextCO30Etiqueta()
     }
     class PresidenciaService {
-      +deriveTurno()
       +computePresidenciaKpis()
       +computeStopwatchStatus()
-      +buildSpeakerWhatsappUrl()
     }
     class SentinelaService {
       +reorderSentinelaComentario()
       +computeSentinelaSchedule()
-      +createSentinelaBackup()
-      +buildBackupCoverageMatrix()
-    }
-    class TrackingService {
-      +transitionItemToDelivered()
-      +transitionItemToDispatchedSA()
-      +transitionItemReopen()
     }
     class MergeService {
       +buildSyncBundle()
       +previewMerge()
       +executeMerge()
     }
-    class VoiceService {
-      +parseVoiceCommand()
-      +parseSpokenItemFields()
-      +speakPtBr()
-    }
-    class ExcelService {
-      +importFromSpreadsheetBuffer()
-      +exportToSpreadsheet()
-      +exportToAcrobatTxt()
-    }
+    IndicadoresService --> AppDatabase
+    LimpezaService --> AppDatabase
+    TransporteService --> AppDatabase
     PresidenciaService --> AppDatabase
     SentinelaService --> AppDatabase
-    TrackingService --> AppDatabase
-    MergeService --> AppDatabase
-    VoiceService --> AppDatabase
-    ExcelService --> AppDatabase`,
+    MergeService --> AppDatabase`,
   },
   {
     id: 'usecases',
-    title: '7. UML — Casos de Uso (Suíte 3 Apps)',
-    subtitle: 'Atores e fluxos dos 3 apps embutidos + sincronização multi-dispositivo.',
+    title: '7. UML — Casos de Uso (Suíte 6 Apps)',
+    subtitle: 'Atores e integrações cruzadas entre os 6 apps embutidos + Congregações + Sync.',
     code: `flowchart LR
     Vol([Voluntario Balcao])
-    SA([Superint. Assembleia])
     Pres([Presidente / Sup. Prog])
-    AV([Operador Audio/Video])
-    Dir([Dirigente Sentinela / Palco])
+    Dir([Dirigente Sentinela])
+    Ind([Sup. Indicadores / Estac])
+    Lmp([Sup. Limpeza / Plantonista])
+    Sct([Coord. SCT / Congregacoes])
 
-    subgraph Suite ["Suite Eventos PWA (Offline-First)"]
-      A1[App 1: Achados, Guarda-Vol §55-58, Procurados, Destinar SA, ANEXO 1 A4]
-      A2[App 2: Presidencia Foco, Programa 3d×2t, Check-in 3x, Cronometro, Demos, Agenda RBAC]
-      A3[App 2b: Guia Audio & Video com Dica Play e Ativar Play]
-      A4[App 3: Resumo Sentinela Cascata 30s, Palco ESQ/DIR, Galeria, Substituicoes]
-      A5[App 3b: Imagens a Exibir + Estudio Audio Offline + Audio Completo TTS]
-      A6[Compartilhado: Equipe/Voluntarios + Voz pt-BR + Merge JSON Multi-Dispositivo]
+    subgraph Suite ["Suite Eventos PWA v3 (Offline-First)"]
+      A1[App 1: Achados, Guarda-Vol §55-58, ANEXO 1 A4]
+      A2[App 2: Presidencia Programa 3d×2t, Cronometro, Guia A/V]
+      A3[App 3: Resumo Sentinela Cascata 30s, Palco ESQ/DIR, Audio]
+      A4[App 4: Indicadores Mapa Guarapari, 21 Postos, CO-24, CO-65]
+      A5[App 5: Limpeza 9 Fichas, Rondas, Estoque, Vistoria 18 Itens]
+      A6[App 6: Transporte SCT Congregacoes, Onibus, Assentos, Qualidade, CO-43]
+      SH[Backbone: Congregacoes, Equipe/Setores, Voz pt-BR, Merge JSON v3]
     end
 
-    Vol --> A1 & A6
-    SA --> A1
-    Pres --> A2 & A3 & A6
-    AV --> A3 & A5
-    Dir --> A4 & A5 & A6`,
+    Vol --> A1 & SH
+    Pres --> A2 & SH
+    Dir --> A3 & SH
+    Ind --> A4 & A1 & SH
+    Lmp --> A5 & A1 & SH
+    Sct --> A6 & A4 & A1 & SH`,
+  },
+  {
+    id: 'seq-sct-fluxo',
+    title: '8. UML — Sequência: Fluxo Integrado SCT ↔ Congregações ↔ Evento',
+    subtitle: 'Vínculo completo Congregação → Ônibus Compartilhado → Planilha SH → Embarque → Controle de Qualidade & Auditoria.',
+    code: `sequenceDiagram
+    actor Cong as Coord. Transporte Congregacao
+    actor Cap as Capitao do Onibus
+    participant App as TransporteView (App 6)
+    participant Est as Indicadores/Estacionamento (App 4)
+    participant Ach as Achados & Perdidos (App 1)
+    actor Aud as Auditoria SCT
+
+    Cong->>App: Reserva vagas, emite S-24/S-26 e envia 1 deposito + Planilha SH (63 assentos)
+    App-->>Cap: Gera roteiro compartilhado (paradas 1..5) e lista de embarque
+    Cap->>Est: Chegada no SA -> Indicador orienta baia coberta (CO-65)
+    Cap->>Ach: Vistoria ida/volta -> encaminha item esquecido ao App 1
+    Cap->>App: Preenche Relatorio de Controle de Qualidade (9 criterios)
+    App->>Aud: Consolida Comprovantes x Fretamento = Sobra Obra Mundial`,
   },
 ];
 
@@ -329,9 +356,9 @@ export const ArchitectureView: React.FC = () => {
               <Network className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Arquitetura Interativa — MER & UML (3 Apps Embutidos)</h2>
+              <h2 className="text-lg font-extrabold text-slate-900">Arquitetura Interativa — MER & UML v3 (6 Apps Embutidos)</h2>
               <p className="text-xs text-slate-500">
-                Documentação viva atualizada com 17 entidades (<code>docs/MER.md</code>, <code>docs/UML.md</code> e{' '}
+                Documentação viva atualizada com 29 entidades (<code>docs/MER.md</code>, <code>docs/UML.md</code> e{' '}
                 <code>docs/mer_uml_visual.html</code>).
               </p>
             </div>

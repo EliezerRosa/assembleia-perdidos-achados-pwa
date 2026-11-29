@@ -9,14 +9,17 @@ import { DestinationDeckView } from './components/views/DestinationDeckView';
 import { EquipeVoluntariosView } from './components/views/EquipeVoluntariosView';
 import { FinalReportView } from './components/views/FinalReportView';
 import { GuiaAVView } from './components/views/GuiaAVView';
+import { IndicadoresView } from './components/views/IndicadoresView';
 import { ItemDetailModal } from './components/views/ItemDetailModal';
 import { ItemFormModal } from './components/views/ItemFormModal';
 import { ItemsListView } from './components/views/ItemsListView';
+import { LimpezaView } from './components/views/LimpezaView';
 import { ParticipacoesDemosView } from './components/views/ParticipacoesDemosView';
 import { PresidenciaHubView } from './components/views/PresidenciaHubView';
 import { ProgramaView } from './components/views/ProgramaView';
 import { SentinelaView } from './components/views/SentinelaView';
 import { SyncHubView } from './components/views/SyncHubView';
+import { TransporteView } from './components/views/TransporteView';
 import { WantedItemsView } from './components/views/WantedItemsView';
 import { AppProvider, useAppStore } from './store/useAppStore';
 
@@ -74,6 +77,23 @@ const AppContent: React.FC = () => {
       {activeTab === 'sentinela_palco' && <SentinelaView mode="palco" />}
       {activeTab === 'sentinela_imagens' && <SentinelaView mode="imagens" />}
       {activeTab === 'sentinela_audio' && <SentinelaView mode="audio" />}
+
+      {/* App Embutido 4: Departamento de Indicadores & Estacionamento */}
+      {activeTab === 'indicadores_mapa' && <IndicadoresView mode="mapa" />}
+      {activeTab === 'indicadores_escala' && <IndicadoresView mode="escala" />}
+      {activeTab === 'indicadores_contagem' && <IndicadoresView mode="contagem" />}
+      {activeTab === 'indicadores_estacionamento' && <IndicadoresView mode="estacionamento" />}
+
+      {/* App Embutido 5: Departamento de Limpeza */}
+      {activeTab === 'limpeza_fichas' && <LimpezaView mode="fichas" />}
+      {activeTab === 'limpeza_rondas' && <LimpezaView mode="rondas" />}
+      {activeTab === 'limpeza_vistoria' && <LimpezaView mode="vistoria" />}
+
+      {/* App Embutido 6: Departamento de Transporte (SCT + Congregações + CO-43) */}
+      {activeTab === 'transporte_congregacoes' && <TransporteView mode="congregacoes" />}
+      {activeTab === 'transporte_onibus' && <TransporteView mode="onibus" />}
+      {activeTab === 'transporte_qualidade' && <TransporteView mode="qualidade" />}
+      {activeTab === 'transporte_equipamentos' && <TransporteView mode="equipamentos" />}
 
       {/* Ferramentas Compartilhadas */}
       {activeTab === 'equipe' && <EquipeVoluntariosView />}

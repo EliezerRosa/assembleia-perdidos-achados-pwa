@@ -1,10 +1,10 @@
-# UML — Modelagem Completa e Granular (Suíte Eventos — 3 Apps Embutidos)
+# UML — Modelagem Completa e Granular (Suíte Eventos v3 — 6 Apps Embutidos)
 
-Documentação UML atualizada cobrindo **Casos de Uso**, **Classes de Domínio e Serviços**, **Máquinas de Estados** (Item de Achados & Cronômetro Presidência), **Diagramas de Sequência** (Recepção Voz/Foto, Presidência Ao Vivo/A&V, Resumo de A Sentinela Cascata/Áudio e Mesclagem Multi-Dispositivo) e **Componentes PWA Offline-First**.
+Documentação UML v3 atualizada cobrindo os **6 Apps Embutidos** (**Perdidos & Achados**, **Presidência**, **Resumo de A Sentinela**, **Indicadores & Estacionamento**, **Limpeza** e **Transporte SCT + CO-43**), **29 Entidades**, **11 Serviços Puros** e integração cruzada com **Congregações** e **Departamentos & Setores**.
 
 ---
 
-## 1. Diagrama de Casos de Uso (3 Apps Embutidos)
+## 1. Diagrama de Casos de Uso (6 Apps Embutidos)
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,12 @@ flowchart LR
     Pres([Presidente / Sup. Programa])
     AV([Operador Áudio & Vídeo])
     Dir([Dirigente Sentinela / Palco])
+    Ind([Sup. Indicadores / Estac.])
+    Lmp([Sup. Limpeza / Plantonista])
+    Sct([Coord. SCT / Congregações])
     Dev([Outro Mobile / PC])
 
-    subgraph Sys ["Suíte Eventos PWA (Offline-First • localStorage v2)"]
+    subgraph Sys ["Suíte Eventos PWA v3 (Offline-First • localStorage v3)"]
         subgraph App1 ["App 1 — Perdidos & Achados + Guarda-Volumes"]
             UC01[UC01 Gerir Eventos ABRIR/FECHAR + Convite]
             UC02[UC02 Cadastrar Item Foto1-Etiqueta-Foto2 §55-58]
@@ -44,10 +47,30 @@ flowchart LR
             UC19[UC19 Mural Conversar Com Todos]
         end
 
+        subgraph App4 ["App 4 — Indicadores & Estacionamento"]
+            UC23[UC23 Mapa Guarapari 10 Setores A–J + Postos Críticos]
+            UC24[UC24 Escala 21 Postos × 6 Turnos c/ Intervalos Contínuos]
+            UC25[UC25 Contagem da Assistência CO-24 + Streaming]
+            UC26[UC26 Estacionamento CO-65, Ocorrências SA & Emergências]
+        end
+
+        subgraph App5 ["App 5 — Departamento de Limpeza"]
+            UC27[UC27 9 Fichas Guarapari Março/26 + Kits + Cores de Panos]
+            UC28[UC28 Rondas Sanitários CO-1 §39 & Estoque Sala Trancada]
+            UC29[UC29 Vistoria Final 18 Itens + 5 Formulários + Problemas A4]
+        end
+
+        subgraph App6 ["App 6 — Transporte SCT + Congregações + CO-43"]
+            UC30[UC30 Vínculo Congregações SCTCong, S-24/S-26 & Caronas]
+            UC31[UC31 Ônibus Compartilhados, Paradas 1..5 & SH-Planilha 63 Assentos]
+            UC32[UC32 Relatório Controle de Qualidade 9 Critérios + Direção Segura]
+            UC33[UC33 Equipamentos CO-43 / CO-30 Etiquetas 10A/10B & Declaração]
+        end
+
         subgraph Shared ["Compartilhado"]
-            UC20[UC20 Cadastro Unificado de Equipe & Voluntários]
-            UC21[UC21 Comandos e Ditado por Voz pt-BR]
-            UC22[UC22 Exportar/Mesclar JSON Multi-Dispositivo Todos os 3 Apps]
+            UC20[UC20 Cadastro Unificado: Equipe, Voluntários & Setores Auto-Numerados]
+            UC21[UC21 Comandos e Ditado por Voz pt-BR 6 Apps]
+            UC22[UC22 Exportar/Mesclar JSON Multi-Dispositivo Todos os 6 Apps]
         end
     end
 
@@ -56,6 +79,9 @@ flowchart LR
     Pres --> UC01 & UC07 & UC08 & UC09 & UC10 & UC11 & UC13 & UC20 & UC21 & UC22
     AV --> UC12 & UC17 & UC13
     Dir --> UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21
+    Ind --> UC23 & UC24 & UC25 & UC26 & UC02 & UC20 & UC21
+    Lmp --> UC27 & UC28 & UC29 & UC02 & UC20 & UC21
+    Sct --> UC30 & UC31 & UC32 & UC33 & UC26 & UC02 & UC20 & UC21
     Dev --> UC22
 ```
 

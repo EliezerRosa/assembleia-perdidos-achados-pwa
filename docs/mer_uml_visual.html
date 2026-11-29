@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MER &amp; UML Gráfico-Visual — Suíte Eventos PWA (3 Apps Embutidos)</title>
+  <title>MER &amp; UML Gráfico-Visual — Suíte Eventos PWA v3 (6 Apps Embutidos • 29 Entidades)</title>
   <style>
     /* Self-contained offline layout CSS (zero external CDN required) */
     *, *::before, *::after { box-sizing: border-box; }
@@ -131,10 +131,10 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold tracking-tight leading-tight">
-            MER &amp; UML Gráfico-Visual — Suíte Eventos PWA (Achados • Presidência • A Sentinela)
+            MER &amp; UML Gráfico-Visual v3 — Suíte Eventos PWA (6 Apps Embutidos • 29 Entidades)
           </h1>
           <p id="header-sub" class="text-xs">
-            Arraste o diagrama para mover • Role ou use +/− para zoom • Clique em qualquer bloco para inspecionar chaves PK/FK, regras §54–58, Cronômetro e Cascata 30s
+            Achados &amp; GV • Presidência • A Sentinela • Indicadores (CO-24/CO-65) • Limpeza (9 Fichas/Vistoria 18) • Transporte (SCT/Congregações/CO-43)
           </p>
         </div>
       </div>
@@ -155,11 +155,12 @@
     <nav id="tabs" class="max-w-[1680px] mx-auto mt-3 flex flex-wrap gap-1.5" aria-label="Diagramas MER e UML">
       <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="mer" data-active="true">1. MER • Achados &amp; GV</button>
       <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="merSuite" data-active="false">2. MER • Presidência &amp; Sentinela</button>
-      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="states" data-active="false">3. UML • Estados (Ciclo de Vida)</button>
-      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="usecases" data-active="false">4. UML • Casos de Uso</button>
-      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="classes" data-active="false">5. UML • Classes</button>
-      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="sequence" data-active="false">6. UML • Sequências (5 Fluxos)</button>
-      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="components" data-active="false">7. UML • Componentes PWA</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="merDeptos" data-active="false">3. MER • Indicadores, Limpeza &amp; Transporte (SCT)</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="states" data-active="false">4. UML • Estados (Ciclo de Vida)</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="usecases" data-active="false">5. UML • Casos de Uso</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="classes" data-active="false">6. UML • Classes</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="sequence" data-active="false">7. UML • Sequências (5 Fluxos)</button>
+      <button class="tab-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition" data-tab="components" data-active="false">8. UML • Componentes PWA</button>
     </nav>
 
     <!-- Subtabs for Sequence -->
@@ -453,6 +454,14 @@
     'mer-sentinela-estudo': { badge: 'App 3 • Cabeçalho Sentinela', title: 'SENTINELA_ESTUDO', desc: 'Define o artigo, texto base, objetivo, cânticos, hora de início (base da cascata cronológica) e dirigente do Resumo de A Sentinela.', sections: [{ label: 'Cronograma', items: ['horaInicio (ex.: 10:30) + duracaoPrevistaMin (30 min)', 'Calcula horaFimTotal em cascata somando tempoSegundos de cada comentário'] }] },
     'mer-sentinela-com': { badge: 'App 3 • Ordem & Palco', title: 'SENTINELA_COMENTARIO (Cascata 30s & Áudio)', desc: 'Controla ordem de entrada (1..N), lado no palco (ESQUERDA/DIREITA/TRIBUNA com banner #FFD700 e detecção de repetição), substituto, imagem A/V (EXIBIR esta imagem), áudio offline e Salvar/Recuperar snapshot.', sections: [{ label: 'Dinâmica Completa', items: ['ordenacao (↑/↓) + tempoSegundos (padrão 30s) -> cascata HH:MM:SS', 'presenteDia1 + ensaioPalcoFeito (Dom 8:30) + jaFeito', 'backupSnapshot (Salvar/Recuperar) + Player Áudio Completo TTS'] }] },
     'mer-conversa': { badge: 'Chat Contextual • Conversas', title: 'CONVERSA_MENSAGEM (Conversar Com Todos)', desc: 'Mural de recados e alinhamento por estudo, comentário específico ou parte do programa.', sections: [{ label: 'Contextos', items: ['sentinela_estudo | sentinela_comentario | programa_parte'] }] },
+    'mer-congregacao': { badge: 'Backbone v3 • Vínculo SCT & Limpeza', title: 'CONGREGACAO', desc: 'Liga o Evento às Congregações do circuito: Coordenador de Transporte local (SCTCong), vagas reservadas, 1 depósito único, Recibo S-24, Folha S-26 e setor designado de Limpeza.', sections: [{ label: 'Campos-Chave', items: ['coordenadorTransporteNome/Telefone • ajudanteTransporteNome', 'vagasReservadasOnibus • valorPassagemUnitario • comprovanteStatus (Pendente|Enviado|Auditado)', 'setorLimpezaDesignado (integração direta com App 5)'] }] },
+    'mer-setor': { badge: 'Backbone v3 • Glide Setores', title: 'DEPARTAMENTO_SETOR (Auto-Numerado)', desc: 'Estrutura setores 1..N por departamento com Supervisão, Homem-Chave, Capitão e Voluntários (status Sem Equipe / Com Equipe).', sections: [{ label: 'Departamentos', items: ['Todos os 15 departamentos do evento (Indicadores, Limpeza, Sistema de Transporte, etc.)'] }] },
+    'mer-ind-escala': { badge: 'App 4 • Guarapari 21 Postos', title: 'INDICADOR_ESCALA & ESTACIONAMENTO', desc: 'Matriz real de 21 postos (10 Setores A–J, 6 Entradas, Tanque Batismal, Palco/Contas/Sala Técnica, Corredores, Ônibus) × 6 faixas incluindo 2 sub-turnos contínuos de intervalo + ocorrências CO-65.', sections: [{ label: 'Regras CO-23 / CO-65 / S-330', items: ['Crachá CO-19a obrigatório • Reunião matinal ≥15 min antes', 'Protocolo Evitar, Negar, Defender + atalho Pessoa Perdida -> App 1'] }] },
+    'mer-co24': { badge: 'App 4 • Formulário CO-24', title: 'CONTAGEM_ASSISTENCIA (CO-24)', desc: 'Contagem simultânea no pico da sessão (nunca durante vídeo) dos 10–15 setores + congregações autorizadas via streaming (CO-1 §17).', sections: [{ label: 'Saída', items: ['Presencial + Streaming = Total Geral • Impressão A4 CO-24'] }] },
+    'mer-limp-fichas': { badge: 'App 5 • Manual SA Guarapari Março-26', title: 'LIMPEZA_FICHA, RONDAS & ESTOQUE', desc: 'As 9 Fichas oficiais (Auditório, Cuidados Infantis, Palco, Curativos, Sanitários, Sanitário Pequeno, Vestiários, Ruas, Lixo) com kits, código de cores (Azul/Laranja/Vermelho), rondas CO-1 §39 e estoque sala trancada CO-1 §36.', sections: [{ label: 'Atualização DC-93', items: ['Pré-evento sob equipe A-2; circuito gerencia durante, pós-batismo e final do dia'] }] },
+    'mer-vistoria': { badge: 'App 5 • Págs. 19–20 Guarapari', title: 'VISTORIA_FINAL (18 Itens + Problemas)', desc: 'Checklist oficial de 18 verificações + conferência dos 5 formulários obrigatórios ao Plantonista + Problemas Encontrados com impressão A4.', sections: [{ label: '5 Formulários', items: ['Evento, Perdidos e Achados, Estacionamento, Inspeção Final e Problemas Encontrados'] }] },
+    'mer-bus': { badge: 'App 6 • SCT + TRAJETO ONIBUS', title: 'TRANSPORTE_ONIBUS & PASSAGEIRO (SH-Planilha)', desc: 'Ônibus executivos compartilhados entre 2–3 congregações com paradas numeradas (1ª..5ª), CRF/ANTT, checklist do Capitão e Planilha de Assentos até 63 lugares (regras 0–5 colo grátis e <12 autorização).', sections: [{ label: 'Integrações', items: ['Vistoria ida/volta -> Achados (App 1) • Desembarque -> Estacionamento (App 4)'] }] },
+    'mer-qual-co30': { badge: 'App 6 • SH-Qualidade & CO-43', title: 'TRANSPORTE_QUALIDADE & EQUIPAMENTO_CO30', desc: 'Avaliação pós-evento em 9 critérios objetivos + Direção Segura (colisões com objetos fixos) + controle CO-43/CO-30/CO-31 (etiquetas 10A/10B) e Declaração de Transporte em 3 vias.', sections: [{ label: 'Auditoria', items: ['Alerta automático para envio de cópia ao Responsável Regional SCT'] }] },
   };
 
   let selectedNodeId = null;
@@ -838,6 +847,108 @@
           { n: 'contextoTipo / Id', t: 'estudo | comentario | parte' },
           { n: 'autorNome / texto', t: 'Conversar Com Todos' },
           { n: 'timestamp', t: 'ISO-8601' },
+        ])}
+      </svg>`
+    };
+  }
+
+  // ---------- 1C. MER — DEPARTAMENTOS v3 (INDICADORES, LIMPEZA & TRANSPORTE SCT) ----------
+  function renderMerDeptos() {
+    return {
+      title: 'MER v3 — Indicadores (CO-24/65), Limpeza (Guarapari) & Transporte (SCT/CO-43)',
+      subtitle: '12 novas entidades (total 29) conectando Congregações, Setores, Escalas, Fichas, Vistoria e Ônibus Compartilhados',
+      defaultNode: 'mer-congregacao',
+      legend: `
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${P.teal}"></span> Backbone (Congregação/Setor)</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${P.primary}"></span> App 4: Indicadores</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${P.success}"></span> App 5: Limpeza</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${P.warning}"></span> App 6: Transporte SCT</span>
+      `,
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 820" width="1320" height="820">
+        ${svgDefs()}
+        <path d="M 325 130 L 405 130" stroke="${P.primary}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-many)"/>
+        <path d="M 325 360 L 405 360" stroke="${P.success}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-many)"/>
+        <path d="M 325 600 L 405 600" stroke="${P.warning}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-many)"/>
+        <path d="M 815 130 L 895 130" stroke="${P.primary}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-many)"/>
+        <path d="M 815 360 L 895 360" stroke="${P.success}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-zero-one)"/>
+        <path d="M 815 600 L 895 600" stroke="${P.warning}" stroke-width="2.2" fill="none" marker-start="url(#crow-one)" marker-end="url(#crow-many)"/>
+
+        ${erBox('mer-congregacao', 25, 25, 300, 'CONGREGACAO (Vínculo Central)', P.teal, [
+          { k: 'PK', n: 'id', t: 'cng_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id' },
+          { n: 'nome / circuito', t: 'ES-005 / Cidade' },
+          { n: 'coordTransporte', t: 'Nome + WhatsApp' },
+          { n: 'vagas / valorUnit', t: 'S-24 / S-26' },
+          { n: 'comprovanteStatus', t: 'Pend|Env|Auditado' },
+          { n: 'setorLimpeza', t: 'Vínculo App 5' },
+        ])}
+
+        ${erBox('mer-setor', 25, 290, 300, 'DEPARTAMENTO_SETOR (Glide)', P.teal, [
+          { k: 'PK', n: 'id', t: 'set_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id' },
+          { n: 'departamento', t: '15 departamentos' },
+          { n: 'numero (auto)', t: 'Setor 1..N' },
+          { n: 'homemChave / cap', t: 'Liderança setor' },
+          { n: 'voluntariosNomes[]', t: 'Com / Sem Equipe' },
+        ])}
+
+        ${erBox('mer-evento', 25, 535, 300, 'EVENTO (Base v3)', P.blue, [
+          { k: 'PK', n: 'id', t: 'evt_*' },
+          { n: 'tipo / codigo', t: 'Assembleia/Congresso' },
+          { n: 'data / local', t: 'SA Guarapari/ES' },
+          { n: 'status', t: 'ativo | encerrado' },
+        ])}
+
+        ${erBox('mer-ind-escala', 405, 25, 410, 'INDICADOR_ESCALA & ESTAC. (App 4)', P.primary, [
+          { k: 'PK', n: 'id', t: 'ind_* / est_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id' },
+          { n: 'postoCodigo', t: '21 postos (SET-A..J, ENT, PALCO)' },
+          { n: 'turno', t: '4 turnos + 2 sub-turnos intervalo' },
+          { n: 'checkIn / cracha', t: 'CO-19a + Reunião Matinal' },
+          { n: 'ocorrencia / CO-65', t: 'Relatório Representante SA' },
+        ])}
+
+        ${erBox('mer-co24', 895, 25, 395, 'CONTAGEM_ASSISTENCIA (CO-24)', P.primary, [
+          { k: 'PK', n: 'id', t: 'cnt_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id' },
+          { n: 'diaLabel / sessao', t: 'Dia 1..4 • Manhã|Tarde' },
+          { n: 'setores[]', t: '10..15 setores + capacidade' },
+          { n: 'streamingAssist.', t: 'CO-1 §17 + Anunciada Pres.' },
+        ])}
+
+        ${erBox('mer-limp-fichas', 405, 275, 410, 'LIMPEZA_FICHA, RONDAS & ESTOQUE (App 5)', P.success, [
+          { k: 'PK', n: 'id', t: 'lmp_* / rnd_* / etq_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id' },
+          { n: 'fichaCodigo (9)', t: 'Auditório, Curativos, Sanit., Vest...' },
+          { n: 'corPanoPrincipal', t: 'Azul | Laranja | Vermelho' },
+          { n: 'kitMateriais[]', t: 'Retirado / Devolvido' },
+          { n: 'rondas CO-1 §39', t: 'Reposição, Vazamento, Crianças, Lixo' },
+          { n: 'estoque CO-1 §36', t: 'Inicial - Usada = Saldo Trancado' },
+        ])}
+
+        ${erBox('mer-vistoria', 895, 275, 395, 'VISTORIA_FINAL (18 Itens + pág. 20)', P.success, [
+          { k: 'PK', n: 'id', t: 'vst_*' },
+          { k: 'FK', n: 'eventoId', t: 'EVENTO.id (1:1)' },
+          { n: 'itensVistoria[18]', t: 'Checklist Manual Guarapari p.19' },
+          { n: '5 formularios', t: 'Evento, PA, Estac, Insp, Probl.' },
+          { n: 'problemas[]', t: 'Área, Gravidade, Resolvido' },
+        ])}
+
+        ${erBox('mer-bus', 405, 535, 410, 'TRANSPORTE_ONIBUS & PASSAGEIRO (App 6)', P.warning, [
+          { k: 'PK', n: 'id', t: 'bus_* / pas_* / car_*' },
+          { k: 'FK', n: 'eventoId / onibusId', t: 'SCT + Caronas Solidárias' },
+          { n: 'crfOuAntt / placas', t: 'Regularidade fretamento' },
+          { n: 'trechosCongs[]', t: '2–3 congs + paradas 1ª..5ª' },
+          { n: 'SH-Planilha (63)', t: 'Nome + RG/CPF + 0–5 colo + <12 aut.' },
+          { n: 'checklistCapitao', t: 'Placa, Sobriedade, Vistoria Ida/Volta' },
+        ])}
+
+        ${erBox('mer-qual-co30', 895, 535, 395, 'QUALIDADE (SH) & EQUIPAMENTOS (CO-43)', P.warning, [
+          { k: 'PK', n: 'id', t: 'qld_* / eqp_*' },
+          { k: 'FK', n: 'eventoId / onibusId', t: 'Avaliação + Logística' },
+          { n: '9 criterios SH', t: 'Apar., Educ., Pneus, Ext., Veloc...' },
+          { n: 'alertaRegional', t: 'Cópia ao Regional se crítico' },
+          { n: 'etiquetaCodigo', t: 'CO-30 (10A, 10B ou Lote) + Decl. 3v' },
         ])}
       </svg>`
     };
@@ -1469,6 +1580,7 @@
     const map = {
       mer: renderMER,
       merSuite: renderMERSuite,
+      merDeptos: renderMerDeptos,
       states: renderStates,
       usecases: renderUseCases,
       classes: renderClasses,

@@ -202,14 +202,22 @@ export const SyncHubView: React.FC = () => {
             mergePreview.novosComentariosSentinela +
             mergePreview.comentariosAtualizados +
             mergePreview.novosVoluntarios +
-            mergePreview.novosGuiasAV >
+            mergePreview.novosGuiasAV +
+            mergePreview.novasCongregacoes +
+            mergePreview.novosSlotsIndicadores +
+            mergePreview.novasContagens +
+            mergePreview.novasFichasLimpeza +
+            mergePreview.novosOnibus +
+            mergePreview.novosPassageiros >
             0) && (
             <div className="rounded-xl border border-sky-200 bg-white p-3 text-xs text-slate-700">
-              <strong className="text-[#1e3a5f]">Apps Embutidos no Pacote:</strong>{' '}
-              Programa (+{mergePreview.novasPartesPrograma} / {mergePreview.partesAtualizadas} atu.) • Guia A/V (+
-              {mergePreview.novosGuiasAV}) • Demos (+{mergePreview.novasParticipacoes}) • A Sentinela (+
-              {mergePreview.novosComentariosSentinela} / {mergePreview.comentariosAtualizados} atu.) • Equipe (+
-              {mergePreview.novosVoluntarios}) • Mensagens (+{mergePreview.novasConversas}).
+              <strong className="text-[#1e3a5f]">Apps Embutidos no Pacote (v3):</strong>{' '}
+              Programa (+{mergePreview.novasPartesPrograma}/{mergePreview.partesAtualizadas} atu.) • A Sentinela (+
+              {mergePreview.novosComentariosSentinela}/{mergePreview.comentariosAtualizados} atu.) • Indicadores (+
+              {mergePreview.novosSlotsIndicadores} turnos / +{mergePreview.novasContagens} CO-24) • Limpeza (+
+              {mergePreview.novasFichasLimpeza} fichas / +{mergePreview.novasRondasLimpeza} rondas) • Transporte (+
+              {mergePreview.novasCongregacoes} cong. / +{mergePreview.novosOnibus} ônibus / +{mergePreview.novosPassageiros}{' '}
+              pass. / +{mergePreview.novosEquipamentosCO30} CO-30) • Equipe (+{mergePreview.novosVoluntarios}).
             </div>
           )}
 

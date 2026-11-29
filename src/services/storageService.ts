@@ -2,19 +2,36 @@ import { SCHEMA_VERSION } from '../constants/catalog';
 import type {
   AppDatabase,
   ConfiguracaoDispositivo,
+  Congregacao,
+  ContagemAssistencia,
   ConversaMensagem,
+  DepartamentoSetor,
   DocumentoReferencia,
+  EstacionamentoOcorrencia,
+  EstacionamentoStatusOperacional,
   Evento,
   GuiaAudioVideo,
+  IndicadorEscalaSlot,
   Item,
   ItemProcurado,
   LembreteAgenda,
+  LimpezaEstoqueItem,
+  LimpezaFichaExecucao,
+  LimpezaRondaSanitario,
   ParticipacaoPrograma,
   ProgramaParte,
   SentinelaComentario,
   SentinelaEstudo,
+  TransporteCarona,
+  TransporteEquipamentoCO30,
+  TransporteOnibus,
+  TransportePassageiro,
+  TransporteQualidadeRelatorio,
+  VistoriaFinalRegistro,
   Voluntario,
 } from '../types/domain';
+import { buildDefaultCO24Setores, buildDefaultGuarapariSchedule } from './indicadoresService';
+import { buildDefaultGuarapariCleaningCards, buildDefaultVistoriaFinal } from './limpezaService';
 import { createTrackingEvent, generateId } from './trackingService';
 
 export const STORAGE_KEY = 'assembleia_pa_db_v1';
@@ -56,6 +73,8 @@ export function createEmptyDatabase(): AppDatabase {
     relatorios: [],
     tiposPersonalizados: [],
     voluntarios: [],
+    congregacoes: [],
+    departamentosSetores: [],
     conversas: [],
     programaPartes: [],
     participacoes: [],
@@ -64,12 +83,25 @@ export function createEmptyDatabase(): AppDatabase {
     referencias: [],
     sentinelaEstudos: [],
     sentinelaComentarios: [],
+    indicadoresEscala: [],
+    contagensAssistencia: [],
+    estacionamentoOcorrencias: [],
+    estacionamentoStatus: [],
+    limpezaFichas: [],
+    limpezaRondas: [],
+    limpezaEstoque: [],
+    vistoriasFinais: [],
+    transporteOnibus: [],
+    transportePassageiros: [],
+    transporteCaronas: [],
+    transporteQualidade: [],
+    transporteEquipamentos: [],
     syncHistory: [],
   };
 }
 
 /**
- * Carrega a base local com migração segura v1 → v2 (100% retrocompatível).
+ * Carrega a base local com migração segura v1/v2 → v3 (100% retrocompatível).
  */
 export function loadDatabase(): AppDatabase {
   try {
@@ -91,6 +123,8 @@ export function loadDatabase(): AppDatabase {
       relatorios: Array.isArray(parsed.relatorios) ? parsed.relatorios : [],
       tiposPersonalizados: Array.isArray(parsed.tiposPersonalizados) ? parsed.tiposPersonalizados : [],
       voluntarios: Array.isArray(parsed.voluntarios) ? parsed.voluntarios : [],
+      congregacoes: Array.isArray(parsed.congregacoes) ? parsed.congregacoes : [],
+      departamentosSetores: Array.isArray(parsed.departamentosSetores) ? parsed.departamentosSetores : [],
       conversas: Array.isArray(parsed.conversas) ? parsed.conversas : [],
       programaPartes: Array.isArray(parsed.programaPartes) ? parsed.programaPartes : [],
       participacoes: Array.isArray(parsed.participacoes) ? parsed.participacoes : [],
@@ -99,6 +133,21 @@ export function loadDatabase(): AppDatabase {
       referencias: Array.isArray(parsed.referencias) ? parsed.referencias : [],
       sentinelaEstudos: Array.isArray(parsed.sentinelaEstudos) ? parsed.sentinelaEstudos : [],
       sentinelaComentarios: Array.isArray(parsed.sentinelaComentarios) ? parsed.sentinelaComentarios : [],
+      indicadoresEscala: Array.isArray(parsed.indicadoresEscala) ? parsed.indicadoresEscala : [],
+      contagensAssistencia: Array.isArray(parsed.contagensAssistencia) ? parsed.contagensAssistencia : [],
+      estacionamentoOcorrencias: Array.isArray(parsed.estacionamentoOcorrencias)
+        ? parsed.estacionamentoOcorrencias
+        : [],
+      estacionamentoStatus: Array.isArray(parsed.estacionamentoStatus) ? parsed.estacionamentoStatus : [],
+      limpezaFichas: Array.isArray(parsed.limpezaFichas) ? parsed.limpezaFichas : [],
+      limpezaRondas: Array.isArray(parsed.limpezaRondas) ? parsed.limpezaRondas : [],
+      limpezaEstoque: Array.isArray(parsed.limpezaEstoque) ? parsed.limpezaEstoque : [],
+      vistoriasFinais: Array.isArray(parsed.vistoriasFinais) ? parsed.vistoriasFinais : [],
+      transporteOnibus: Array.isArray(parsed.transporteOnibus) ? parsed.transporteOnibus : [],
+      transportePassageiros: Array.isArray(parsed.transportePassageiros) ? parsed.transportePassageiros : [],
+      transporteCaronas: Array.isArray(parsed.transporteCaronas) ? parsed.transporteCaronas : [],
+      transporteQualidade: Array.isArray(parsed.transporteQualidade) ? parsed.transporteQualidade : [],
+      transporteEquipamentos: Array.isArray(parsed.transporteEquipamentos) ? parsed.transporteEquipamentos : [],
       syncHistory: Array.isArray(parsed.syncHistory) ? parsed.syncHistory : [],
     };
   } catch {
@@ -174,6 +223,8 @@ export type DemoSeedResult = Pick<
   | 'itens'
   | 'procurados'
   | 'voluntarios'
+  | 'congregacoes'
+  | 'departamentosSetores'
   | 'programaPartes'
   | 'participacoes'
   | 'guiaAV'
@@ -182,6 +233,19 @@ export type DemoSeedResult = Pick<
   | 'sentinelaEstudos'
   | 'sentinelaComentarios'
   | 'conversas'
+  | 'indicadoresEscala'
+  | 'contagensAssistencia'
+  | 'estacionamentoOcorrencias'
+  | 'estacionamentoStatus'
+  | 'limpezaFichas'
+  | 'limpezaRondas'
+  | 'limpezaEstoque'
+  | 'vistoriasFinais'
+  | 'transporteOnibus'
+  | 'transportePassageiros'
+  | 'transporteCaronas'
+  | 'transporteQualidade'
+  | 'transporteEquipamentos'
 >;
 
 /**
@@ -1432,12 +1496,660 @@ export function createDemoSeedData(config: ConfiguracaoDispositivo): DemoSeedRes
     },
   ];
 
+  /* --- BACKBONE v3: CONGREGAÇÕES & SETORES DE DEPARTAMENTO --- */
+  const cong1Id = generateId('cng');
+  const cong2Id = generateId('cng');
+  const cong3Id = generateId('cng');
+  const cong4Id = generateId('cng');
+
+  const congregacoes: Congregacao[] = [
+    {
+      id: cong1Id,
+      eventoId: evAtualId,
+      nome: 'Congregação Central Modelo',
+      cidadeEstado: 'Serra - ES',
+      circuito: 'ES-005',
+      coordenadorTransporteNome: 'Marcos Vinícius (Demo)',
+      coordenadorTransporteTelefone: '(27) 90000-3101',
+      ajudanteTransporteNome: 'Lucas Ferreira (Demo)',
+      vagasReservadasOnibus: 24,
+      valorPassagemUnitario: 35,
+      comprovanteStatus: 'Auditado',
+      comprovanteReferencia: 'PIX-DEMO-001 (04/11)',
+      reciboS24Emitido: true,
+      folhaS26Registrada: true,
+      setorLimpezaDesignado: 'Auditório — Setores A e B',
+      observacoes: 'Compartilha Ônibus 1 com Congregação Parque Verde.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: cong2Id,
+      eventoId: evAtualId,
+      nome: 'Congregação Parque Verde',
+      cidadeEstado: 'Serra - ES',
+      circuito: 'ES-005',
+      coordenadorTransporteNome: 'Daniel Oliveira (Demo)',
+      coordenadorTransporteTelefone: '(27) 90000-3102',
+      ajudanteTransporteNome: 'Felipe Santos (Demo)',
+      vagasReservadasOnibus: 22,
+      valorPassagemUnitario: 35,
+      comprovanteStatus: 'Enviado',
+      comprovanteReferencia: 'TED-DEMO-002',
+      reciboS24Emitido: true,
+      folhaS26Registrada: true,
+      setorLimpezaDesignado: 'Auditório — Setores C e D',
+      observacoes: 'Compartilha Ônibus 1 (total 46 lugares).',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: cong3Id,
+      eventoId: evAtualId,
+      nome: 'Congregação Horizonte',
+      cidadeEstado: 'Vila Velha - ES',
+      circuito: 'ES-005',
+      coordenadorTransporteNome: 'Tiago Almeida (Demo)',
+      coordenadorTransporteTelefone: '(27) 90000-3103',
+      ajudanteTransporteNome: 'Samuel Costa (Demo)',
+      vagasReservadasOnibus: 44,
+      valorPassagemUnitario: 35,
+      comprovanteStatus: 'Pendente',
+      comprovanteReferencia: '',
+      reciboS24Emitido: true,
+      folhaS26Registrada: false,
+      setorLimpezaDesignado: 'Sanitários & Vestiários',
+      observacoes: 'Ônibus 2 exclusivo + 2 carros de carona.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: cong4Id,
+      eventoId: evAtualId,
+      nome: 'Congregação Jardim Sul',
+      cidadeEstado: 'Vila Velha - ES',
+      circuito: 'ES-005',
+      coordenadorTransporteNome: 'Paulo Henrique (Demo)',
+      coordenadorTransporteTelefone: '(27) 90000-3104',
+      ajudanteTransporteNome: 'Rafael Souza (Demo)',
+      vagasReservadasOnibus: 0,
+      valorPassagemUnitario: 35,
+      comprovanteStatus: 'Auditado',
+      comprovanteReferencia: 'Apenas caronas',
+      reciboS24Emitido: false,
+      folhaS26Registrada: false,
+      setorLimpezaDesignado: 'Ruas, Calçadas e Remoção do Lixo',
+      observacoes: 'Organizada via caronas solidárias.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const departamentosSetores: DepartamentoSetor[] = [
+    {
+      id: generateId('set'),
+      eventoId: evAtualId,
+      departamento: 'Indicadores',
+      numero: 1,
+      nome: 'Setor 1 — Auditório Frente (A–E)',
+      descricao: 'Cobertura de assentos, batizandos, idosos/PCD e contagem CO-24',
+      corHex: '#2563eb',
+      supervisorNome: 'Sup. Indicadores (Demo)',
+      homemChaveNome: 'Eduardo Lima (Demo)',
+      capitaoNome: 'Marcelo Ribeiro (Demo)',
+      voluntariosNomes: ['Gabriel Rocha (Demo)', 'Henrique Dias (Demo)', 'Mateus Silva (Demo)'],
+      capacidadeAlvo: 12,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('set'),
+      eventoId: evAtualId,
+      departamento: 'Limpeza',
+      numero: 1,
+      nome: 'Setor 1 — Sanitários e Vestiários',
+      descricao: 'Rondas horárias, reposição de insumos e higienização pós-batismo',
+      corHex: '#dc2626',
+      supervisorNome: 'Sup. Limpeza (Demo)',
+      homemChaveNome: 'André Nascimento (Demo)',
+      capitaoNome: 'Patrícia Gomes (Demo)',
+      voluntariosNomes: ['Cláudia Mendes (Demo)', 'Renata Souza (Demo)'],
+      capacidadeAlvo: 6,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('set'),
+      eventoId: evAtualId,
+      departamento: 'Sistema de Transporte',
+      numero: 1,
+      nome: 'Setor 1 — Coordenação SCT & Embarque',
+      descricao: 'Recepção de ônibus no SA, verificação de listas e Controle de Qualidade',
+      corHex: '#0f766e',
+      supervisorNome: 'Coordenador SCT (Demo)',
+      homemChaveNome: 'Marcos Vinícius (Demo)',
+      capitaoNome: 'Daniel Oliveira (Demo)',
+      voluntariosNomes: ['Lucas Ferreira (Demo)', 'Tiago Almeida (Demo)'],
+      capacidadeAlvo: 6,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  /* --- APP 4: INDICADORES & ESTACIONAMENTO (GUARAPARI) --- */
+  const rawSchedule = buildDefaultGuarapariSchedule(evAtualId);
+  const demoNomesIndicadores = [
+    ['Eduardo Lima (Demo)', 'Congregação Central Modelo', '(27) 90000-4001'],
+    ['Marcelo Ribeiro (Demo)', 'Congregação Parque Verde', '(27) 90000-4002'],
+    ['Gabriel Rocha (Demo)', 'Congregação Horizonte', '(27) 90000-4003'],
+    ['Henrique Dias (Demo)', 'Congregação Jardim Sul', '(27) 90000-4004'],
+    ['Mateus Silva (Demo)', 'Congregação Central Modelo', '(27) 90000-4005'],
+    ['Rodrigo Martins (Demo)', 'Congregação Parque Verde', '(27) 90000-4006'],
+  ];
+  const indicadoresEscala: IndicadorEscalaSlot[] = rawSchedule.map((slot, idx) => {
+    // Preenche os turnos 1, 2 e os críticos de intervalo como demonstração realista (deixando alguns abertos para mostrar alertas!)
+    const shouldAssign =
+      slot.turno === '08:00-10:15' ||
+      slot.turno === '12:10-12:40' ||
+      (slot.turno === '12:40-13:20' && slot.postoCodigo !== 'SALA-TEC') ||
+      (slot.turno === '10:15-12:10' && idx % 2 === 0);
+    if (!shouldAssign) return slot;
+    const person = demoNomesIndicadores[idx % demoNomesIndicadores.length];
+    return {
+      ...slot,
+      indicadorNome: person[0],
+      congregacao: person[1],
+      telefone: person[2],
+      capitaoNome: 'Capitão Área (Demo)',
+      checkInPresente: slot.turno === '08:00-10:15' || slot.turno === '12:10-12:40',
+      crachaEntregue: true,
+      reuniaoMatinalOk: true,
+    };
+  });
+
+  const setoresManha = buildDefaultCO24Setores().map((s, idx) => ({
+    ...s,
+    indicadorNome: demoNomesIndicadores[idx % demoNomesIndicadores.length][0],
+    contagem: [142, 138, 156, 129, 134, 121, 108, 133, 140, 117][idx] ?? 110,
+  }));
+
+  const contagensAssistencia: ContagemAssistencia[] = [
+    {
+      id: generateId('cnt'),
+      eventoId: evAtualId,
+      diaLabel: 'Dia 1 (Sexta-feira)',
+      sessao: 'Manhã',
+      horaContagem: '10:45',
+      capitaoResponsavel: 'Marcelo Ribeiro (Demo)',
+      setores: setoresManha,
+      streamingAssistencia: 34,
+      streamingCongregacoes: '2 congregações autorizadas (idosos/enfermos)',
+      anunciadaPresidente: true,
+      observacoes: 'Contagem simultânea realizada antes do vídeo (CO-1 §17).',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const estacionamentoOcorrencias: EstacionamentoOcorrencia[] = [
+    {
+      id: generateId('est'),
+      eventoId: evAtualId,
+      dataHora: '07:45',
+      tipo: 'Ônibus / Embarque',
+      local: 'Entrada Principal — Baia de Ônibus',
+      descricao: 'Chegada simultânea de 2 ônibus executivos; desembarque coordenado em área coberta sem bloqueio da rodovia.',
+      placaOuEnvolvidos: 'Ônibus 1 e Ônibus 2 (SCT)',
+      providencia: 'Indicadores orientaram manobra com sinais manuais (CO-65) e passageiros aguardaram parada completa.',
+      responsavelRegistro: 'Eduardo Lima (Demo)',
+      acionouPrimeirosSocorros: false,
+      avisouRepresentanteSA: false,
+      status: 'Resolvida',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('est'),
+      eventoId: evAtualId,
+      dataHora: '08:10',
+      tipo: 'Vaga PCD / Idoso',
+      local: 'Estacionamento Setor PCD',
+      descricao: 'Veículo sem credencial estacionou próximo à rampa de desembarque de cadeirantes.',
+      placaOuEnvolvidos: 'Veículo de visitante (Demo)',
+      providencia: 'Dupla de indicadores orientou gentilmente o motorista a realocar para a área comum.',
+      responsavelRegistro: 'Gabriel Rocha (Demo)',
+      acionouPrimeirosSocorros: false,
+      avisouRepresentanteSA: false,
+      status: 'Aberta',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const estacionamentoStatus: EstacionamentoStatusOperacional[] = [
+    {
+      eventoId: evAtualId,
+      portoesAbertosHora: '07:30',
+      coletesDisponiveis: 18,
+      coletesEmUso: 12,
+      conesDisponiveis: 24,
+      vagasPcdOcupadas: 9,
+      vagasPcdTotal: 14,
+      onibusEstacionados: 2,
+      areaExtraAtivada: false,
+      rondaDuplaAtiva: true,
+      observacoes: 'Kit de coletes do circuito conferido; cones do SA posicionados nas vias internas.',
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  /* --- APP 5: LIMPEZA (9 FICHAS GUARAPARI MARÇO-26 + RONDAS + ESTOQUE + VISTORIA 18 ITENS) --- */
+  const limpezaFichas: LimpezaFichaExecucao[] = buildDefaultGuarapariCleaningCards(evAtualId).map((f, idx) => {
+    const equipes = [
+      ['Congregações Central & Parque Verde', 'André Nascimento (Demo)'],
+      ['Equipe Cuidados Infantis', 'Patrícia Gomes (Demo)'],
+      ['Equipe Apoio Palco', 'Samuel Costa (Demo)'],
+      ['Equipe Curativos', 'Cláudia Mendes (Demo)'],
+      ['Congregação Horizonte', 'Renata Souza (Demo)'],
+      ['Equipe Sanitário Apoio', 'Lucas Ferreira (Demo)'],
+      ['Congregação Horizonte (Batismo)', 'Tiago Almeida (Demo)'],
+      ['Congregação Jardim Sul', 'Paulo Henrique (Demo)'],
+      ['Congregação Jardim Sul', 'Rafael Souza (Demo)'],
+    ];
+    const [eq, coord] = equipes[idx] ?? ['Equipe Voluntária', 'Coordenador (Demo)'];
+    return {
+      ...f,
+      congregacaoOuEquipe: eq,
+      coordenadorNome: coord,
+      coordenadorTelefone: `(27) 90000-500${idx + 1}`,
+      status: idx === 1 || idx === 4 ? 'Em Andamento' : 'Pendente',
+      kitMateriais: f.kitMateriais.map((k, kIdx) => ({ ...k, retirado: idx <= 4 && kIdx < 3 })),
+    };
+  });
+
+  const limpezaRondas: LimpezaRondaSanitario[] = [
+    {
+      id: generateId('rnd'),
+      eventoId: evAtualId,
+      sanitarioNome: 'WC Feminino Principal',
+      horaRonda: '09:15',
+      responsavelNome: 'Renata Souza (Demo)',
+      reposicaoOk: true,
+      encanamentoSemVazamento: true,
+      semCriancasBrincando: true,
+      lixoRetirado: true,
+      observacoes: 'Tudo abastecido 10 min antes da sessão da manhã.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('rnd'),
+      eventoId: evAtualId,
+      sanitarioNome: 'WC Masculino Principal',
+      horaRonda: '11:30',
+      responsavelNome: 'André Nascimento (Demo)',
+      reposicaoOk: false,
+      encanamentoSemVazamento: true,
+      semCriancasBrincando: true,
+      lixoRetirado: true,
+      observacoes: 'Papel toalha quase no fim — solicitada reposição do estoque trancado.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const limpezaEstoque: LimpezaEstoqueItem[] = [
+    {
+      id: generateId('etq'),
+      eventoId: evAtualId,
+      produto: 'Papel Higiênico (rolão 300m)',
+      unidade: 'Rolos',
+      qtdInicial: 40,
+      qtdUsada: 14,
+      qtdFinal: 26,
+      estoqueMinimo: 10,
+      localArmazenamento: 'Sala Trancada — Limpeza',
+      observacoes: 'Fornecido pelo contrato do SA (CO-1 §36).',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('etq'),
+      eventoId: evAtualId,
+      produto: 'Papel Toalha Interfolhado',
+      unidade: 'Fardos',
+      qtdInicial: 24,
+      qtdUsada: 18,
+      qtdFinal: 6,
+      estoqueMinimo: 8,
+      localArmazenamento: 'Sala Trancada — Limpeza',
+      observacoes: 'Atenção: abaixo do mínimo — avisar representante se necessário.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('etq'),
+      eventoId: evAtualId,
+      produto: 'Desinfetante Hospitalar / Sanitário',
+      unidade: 'Litros',
+      qtdInicial: 20,
+      qtdUsada: 5,
+      qtdFinal: 15,
+      estoqueMinimo: 5,
+      localArmazenamento: 'Sala Trancada — Químicos',
+      observacoes: 'Uso exclusivo com luvas nitrílicas.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('etq'),
+      eventoId: evAtualId,
+      produto: 'Sacos de Lixo 100L Reforçados',
+      unidade: 'Unidades',
+      qtdInicial: 100,
+      qtdUsada: 28,
+      qtdFinal: 72,
+      estoqueMinimo: 20,
+      localArmazenamento: 'Sala Trancada — Limpeza',
+      observacoes: '',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const vistoriaDemo = buildDefaultVistoriaFinal(evAtualId, 'ES-005 • Congresso Demo', todayIso);
+  vistoriaDemo.responsavelEvento = 'Coordenação Local (Demo)';
+  vistoriaDemo.plantonistaSA = 'Plantonista SA (Demo)';
+  const vistoriasFinais: VistoriaFinalRegistro[] = [vistoriaDemo];
+
+  /* --- APP 6: TRANSPORTE (SCT + CONGREGAÇÕES + SH-PLANILHA + QUALIDADE + CO-43) --- */
+  const bus1Id = generateId('bus');
+  const bus2Id = generateId('bus');
+
+  const transporteOnibus: TransporteOnibus[] = [
+    {
+      id: bus1Id,
+      eventoId: evAtualId,
+      numeroOnibus: 'ÔNIBUS 1',
+      diaParte: 'Sábado • Parte B (Compartilhado 2 Congregações)',
+      empresa: 'Expresso Modelo Fretamentos Ltda (Demo)',
+      crfOuAntt: 'CRF-ES 00412 / ANTT Regular',
+      crfValidade: '2027-12-31',
+      placas: 'RVM-1A23',
+      motoristaNome: 'Motorista Exemplo A (Demo)',
+      motoristaTelefone: '(27) 90000-6001',
+      capacidade: 46,
+      valorFretamento: 1550,
+      valorPassagemUnitario: 35,
+      horarioRetornoPrevisto: '17:00 (+1h após término)',
+      destinoLocal: 'Salão de Assembleias — Rod. ES-477, Guarapari/ES',
+      trechosCongregacoes: [
+        {
+          id: generateId('trc'),
+          congregacaoId: cong1Id,
+          congregacaoNome: 'Congregação Central Modelo',
+          passageirosPrevistos: 24,
+          horaSaida: '06:45',
+          saidaInicial: 'Salão do Reino Central — Praça Modelo, 100',
+          capitaoNome: 'Marcos Vinícius (Demo)',
+          capitaoTelefone: '(27) 90000-3101',
+          paradas: [
+            '1ª Parada: Av. Principal, em frente à Praça Central',
+            '2ª Parada: Rotatória Norte, em frente ao Mercado Modelo',
+          ],
+        },
+        {
+          id: generateId('trc'),
+          congregacaoId: cong2Id,
+          congregacaoNome: 'Congregação Parque Verde',
+          passageirosPrevistos: 22,
+          horaSaida: '07:05',
+          saidaInicial: 'Av. das Palmeiras, 450 (ponto de referência: Escola Estadual)',
+          capitaoNome: 'Daniel Oliveira (Demo)',
+          capitaoTelefone: '(27) 90000-3102',
+          paradas: ['1ª Parada: Trevo Parque Verde (Farmácia Sul)'],
+        },
+      ],
+      placaCongregacaoVisivel: true,
+      motoristaCondicoesOk: true,
+      vistoriaIdaOk: true,
+      vistoriaVoltaOk: false,
+      observacoes: 'Ônibus executivo 46 lugares com ar-condicionado, banheiro e água mineral.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: bus2Id,
+      eventoId: evAtualId,
+      numeroOnibus: 'ÔNIBUS 2',
+      diaParte: 'Domingo • Parte A',
+      empresa: 'Expresso Modelo Fretamentos Ltda (Demo)',
+      crfOuAntt: 'CRF-ES 00412 / ANTT Regular',
+      crfValidade: '2027-12-31',
+      placas: 'RVM-2B45',
+      motoristaNome: 'Motorista Exemplo B (Demo)',
+      motoristaTelefone: '(27) 90000-6002',
+      capacidade: 46,
+      valorFretamento: 1550,
+      valorPassagemUnitario: 35,
+      horarioRetornoPrevisto: '17:00 (+1h após término)',
+      destinoLocal: 'Salão de Assembleias — Rod. ES-477, Guarapari/ES',
+      trechosCongregacoes: [
+        {
+          id: generateId('trc'),
+          congregacaoId: cong3Id,
+          congregacaoNome: 'Congregação Horizonte',
+          passageirosPrevistos: 44,
+          horaSaida: '07:00',
+          saidaInicial: 'Salão do Reino Horizonte — Rua do Sol, 20',
+          capitaoNome: 'Tiago Almeida (Demo)',
+          capitaoTelefone: '(27) 90000-3103',
+          paradas: [
+            '1ª Parada: Av. Horizonte, 800 (Padaria Estrela)',
+            '2ª Parada: Terminal Sul (baia externa)',
+          ],
+        },
+      ],
+      placaCongregacaoVisivel: true,
+      motoristaCondicoesOk: true,
+      vistoriaIdaOk: false,
+      vistoriaVoltaOk: false,
+      observacoes: '2 lugares reservados para irmãos de apoio à limpeza.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const transportePassageiros: TransportePassageiro[] = [
+    {
+      id: generateId('pas'),
+      eventoId: evAtualId,
+      onibusId: bus1Id,
+      congregacaoId: cong1Id,
+      congregacaoNome: 'Congregação Central Modelo',
+      assentoNumero: 1,
+      nome: 'Marcos Vinícius (Demo — Capitão)',
+      documentoTipo: 'RG',
+      documentoNumero: '00.000.001-DEMO',
+      faixaEtaria: 'Adulto/Jovem',
+      responsavelMenor12: '',
+      autorizacaoMenorOk: true,
+      dpaLembrado: true,
+      pagoReciboS24: true,
+      embarcouIda: true,
+      embarcouVolta: false,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('pas'),
+      eventoId: evAtualId,
+      onibusId: bus1Id,
+      congregacaoId: cong1Id,
+      congregacaoNome: 'Congregação Central Modelo',
+      assentoNumero: 2,
+      nome: 'Ana Paula Ferreira (Demo)',
+      documentoTipo: 'RG',
+      documentoNumero: '00.000.002-DEMO',
+      faixaEtaria: 'Adulto/Jovem',
+      responsavelMenor12: '',
+      autorizacaoMenorOk: true,
+      dpaLembrado: true,
+      pagoReciboS24: true,
+      embarcouIda: true,
+      embarcouVolta: false,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('pas'),
+      eventoId: evAtualId,
+      onibusId: bus1Id,
+      congregacaoId: cong1Id,
+      congregacaoNome: 'Congregação Central Modelo',
+      assentoNumero: 3,
+      nome: 'Pedro Henrique (Demo — 9 anos)',
+      documentoTipo: 'Certidão',
+      documentoNumero: 'CERT-DEMO-2017',
+      faixaEtaria: 'Criança 6-12 (paga)',
+      responsavelMenor12: 'Tia Ana Paula (Autorização c/ firma)',
+      autorizacaoMenorOk: true,
+      dpaLembrado: true,
+      pagoReciboS24: true,
+      embarcouIda: true,
+      embarcouVolta: false,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('pas'),
+      eventoId: evAtualId,
+      onibusId: bus1Id,
+      congregacaoId: cong2Id,
+      congregacaoNome: 'Congregação Parque Verde',
+      assentoNumero: undefined,
+      nome: 'Sofia Oliveira (Demo — 4 anos, colo)',
+      documentoTipo: 'Certidão',
+      documentoNumero: 'CERT-DEMO-2022',
+      faixaEtaria: 'Criança 0-5 (colo gratuito)',
+      responsavelMenor12: '',
+      autorizacaoMenorOk: true,
+      dpaLembrado: true,
+      pagoReciboS24: true,
+      embarcouIda: true,
+      embarcouVolta: false,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const transporteCaronas: TransporteCarona[] = [
+    {
+      id: generateId('car'),
+      eventoId: evAtualId,
+      congregacaoId: cong4Id,
+      congregacaoNome: 'Congregação Jardim Sul',
+      motoristaNome: 'Paulo Henrique (Demo)',
+      motoristaTelefone: '(27) 90000-3104',
+      veiculoModelo: 'Sedan Prata (4 vagas)',
+      vagasTotais: 4,
+      vagasOcupadas: 3,
+      passageirosNomes: 'Casal idoso + 1 pioneira (Demo)',
+      pontoSaida: 'Salão do Reino Jardim Sul',
+      horaSaida: '07:10',
+      rateioDespesas: true,
+      observacoes: '1 vaga restante para idoso ou publicador.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const transporteQualidade: TransporteQualidadeRelatorio[] = [
+    {
+      id: generateId('qld'),
+      eventoId: evAtualId,
+      onibusId: bus1Id,
+      congregacaoNome: 'Congregação Central Modelo',
+      empresa: 'Expresso Modelo Fretamentos Ltda (Demo)',
+      numeroOnibus: 'ÔNIBUS 1',
+      placas: 'RVM-1A23',
+      capitaoNome: 'Marcos Vinícius (Demo)',
+      capitaoTelefone: '(27) 90000-3101',
+      motoristaNome: 'Motorista Exemplo A (Demo)',
+      dataRelatorio: todayIso,
+      aparenciaMotorista: 'Excelente',
+      educacao: 'Excelente',
+      condicaoPneus: 'Boa',
+      extintorDisponivel: true,
+      problemasHorario: false,
+      limpezaCarro: 'Excelente',
+      problemasEmbarque: false,
+      trafegouAcostamento: false,
+      velocidadePermitida: true,
+      observacoesSugestoes: 'Motorista pontual e muito cortês; café da manhã oferecido na chegada (Gál. 6:10).',
+      enviadoCoordenadorSct: true,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
+  const transporteEquipamentos: TransporteEquipamentoCO30[] = [
+    {
+      id: generateId('eqp'),
+      eventoId: evAtualId,
+      numeroRegistro: 10,
+      etiquetaCodigo: '10A',
+      descricaoItem: 'Rádio Comunicador UHF com Carregador (Unidade 1)',
+      quantidade: 1,
+      origemTipo: 'Emprestado (Irmão)',
+      donoNome: 'Irmão Colaborador Demo',
+      donoTelefone: '(27) 90000-7001',
+      enderecoDevolucao: 'Salão do Reino Central — Serra/ES',
+      departamentoDestino: 'Indicadores',
+      valorEstimado: 450,
+      motoristaTransporte: 'Voluntário Transporte Demo',
+      placaCaminhao: 'TRN-0010',
+      status: 'Em Uso no Depto',
+      dataRetirada: todayIso,
+      dataDevolucao: '',
+      reciboAssinadoPor: 'Eduardo Lima (Demo)',
+      observacoes: 'Etiqueta 10A aplicada em local visível sem danificar o aparelho (CO-43).',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    {
+      id: generateId('eqp'),
+      eventoId: evAtualId,
+      numeroRegistro: 11,
+      etiquetaCodigo: '11',
+      descricaoItem: 'Kit 20 Cones Sinalizadores + Coletes Refletivos Extras (Lote)',
+      quantidade: 20,
+      origemTipo: 'Associação Jurídica',
+      donoNome: 'Associação Local Modelo (Demo)',
+      donoTelefone: '(27) 90000-7002',
+      enderecoDevolucao: 'Depósito Regional — ES',
+      departamentoDestino: 'Estacionamentos',
+      valorEstimado: 1200,
+      motoristaTransporte: 'Voluntário Transporte Demo',
+      placaCaminhao: 'TRN-0010',
+      status: 'Pedido Retirada (CO-31)',
+      dataRetirada: todayIso,
+      dataDevolucao: '',
+      reciboAssinadoPor: '',
+      observacoes: 'Lote em grande quantidade — etiqueta numérica única #11 conforme CO-43.',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ];
+
   return {
     activeEventoId: evAtualId,
     eventos,
     itens,
     procurados,
     voluntarios,
+    congregacoes,
+    departamentosSetores,
     programaPartes,
     participacoes,
     guiaAV,
@@ -1446,5 +2158,18 @@ export function createDemoSeedData(config: ConfiguracaoDispositivo): DemoSeedRes
     sentinelaEstudos,
     sentinelaComentarios,
     conversas,
+    indicadoresEscala,
+    contagensAssistencia,
+    estacionamentoOcorrencias,
+    estacionamentoStatus,
+    limpezaFichas,
+    limpezaRondas,
+    limpezaEstoque,
+    vistoriasFinais,
+    transporteOnibus,
+    transportePassageiros,
+    transporteCaronas,
+    transporteQualidade,
+    transporteEquipamentos,
   };
 }

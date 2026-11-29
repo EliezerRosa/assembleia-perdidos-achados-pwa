@@ -206,7 +206,46 @@ export function parseVoiceCommand(
   if (/(abrir |ir para |mostrar )?(sentinela|resumo de a sentinela|estudo sentinela|ordem de entrada)/.test(norm)) {
     return { type: 'NAVIGATE', tab: 'sentinela_estudo' };
   }
-  if (/(abrir |ir para |mostrar )?(equipe|voluntarios|cadastro voluntarios)/.test(norm)) {
+  // Navegação — App Embutido 4: Indicadores & Estacionamento
+  if (/(abrir |ir para |mostrar )?(contagem|assistencia|co.?24|cartao de contagem)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'indicadores_contagem' };
+  }
+  if (/(abrir |ir para |mostrar )?(estacionamento|co.?65|ocorrencias estacionamento|emergencias indicadores)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'indicadores_estacionamento' };
+  }
+  if (/(abrir |ir para |mostrar )?(escala indicadores|escala de turnos|turnos indicadores|21 postos)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'indicadores_escala' };
+  }
+  if (/(abrir |ir para |mostrar )?(indicadores|mapa indicadores|mapa guarapari|setores auditorio)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'indicadores_mapa' };
+  }
+
+  // Navegação — App Embutido 5: Limpeza
+  if (/(abrir |ir para |mostrar )?(vistoria|vistoria final|inspecao final|problemas encontrados)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'limpeza_vistoria' };
+  }
+  if (/(abrir |ir para |mostrar )?(rondas|rondas banheiros|rondas sanitarios|estoque limpeza)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'limpeza_rondas' };
+  }
+  if (/(abrir |ir para |mostrar )?(limpeza|fichas limpeza|fichas de limpeza)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'limpeza_fichas' };
+  }
+
+  // Navegação — App Embutido 6: Transporte (SCT + CO-43)
+  if (/(abrir |ir para |mostrar )?(equipamentos transporte|co.?43|co.?30|declaracao transporte)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'transporte_equipamentos' };
+  }
+  if (/(abrir |ir para |mostrar )?(qualidade transporte|controle de qualidade|direcao segura|colisoes)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'transporte_qualidade' };
+  }
+  if (/(abrir |ir para |mostrar )?(onibus|planilha de assentos|assentos onibus|trajeto onibus|passageiros)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'transporte_onibus' };
+  }
+  if (/(abrir |ir para |mostrar )?(transporte|sct|caronas|congregacoes transporte)/.test(norm)) {
+    return { type: 'NAVIGATE', tab: 'transporte_congregacoes' };
+  }
+
+  if (/(abrir |ir para |mostrar )?(equipe|voluntarios|cadastro voluntarios|setores departamento)/.test(norm)) {
     return { type: 'NAVIGATE', tab: 'equipe' };
   }
 
